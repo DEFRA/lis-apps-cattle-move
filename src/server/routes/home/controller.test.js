@@ -81,6 +81,30 @@ describe('#homeController', () => {
     )
   })
 
+  test('shows the generic error page naming Cattle movements when the page cannot render', async () => {
+    vi.spyOn(homeController, 'handler').mockImplementation(() => {
+      throw new Error('render failed')
+    })
+    const failingServer = await createServer()
+    await failingServer.initialize()
+
+    try {
+      const { result, statusCode } = await failingServer.inject({
+        method: 'GET',
+        url: '/holdings/22/001/0001/cattle/move',
+        auth: spokeAuth(createUser())
+      })
+
+      expect(statusCode).toBe(statusCodes.internalServerError)
+      expect(result).toEqual(
+        expect.stringContaining('Cattle movements are currently unavailable.')
+      )
+    } finally {
+      vi.restoreAllMocks()
+      await failingServer.stop({ timeout: 0 })
+    }
+  })
+
   test.each([
     [{ firstName: 'Ada', lastName: 'Lovelace' }, 'Ada Lovelace'],
     [{ sub: 'subject-123' }, 'subject-123'],
