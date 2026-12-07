@@ -3,6 +3,7 @@ import Joi from 'joi'
 import { withErrorContext } from '@defra/lis-infra-ui-services/errors'
 
 import {
+  CONFIRMATION_PAGE,
   MOVE_ROUTE,
   MOVEMENT_DETAILS_PAGE,
   MOVEMENT_TYPE_PAGE,
@@ -33,6 +34,7 @@ import {
   submitPageController,
   submitPageSubmitController
 } from './submit/controller.js'
+import { confirmationController } from './confirmation/controller.js'
 
 /** @import { Server } from '@hapi/hapi' */
 
@@ -186,7 +188,16 @@ const routes = [
     submitPageSubmitController,
     submitPayload,
     checkPagePre
-  )
+  ),
+  {
+    method: 'GET',
+    path: `${MOVE_ROUTE}/{submissionId}/${CONFIRMATION_PAGE}`,
+    ...confirmationController,
+    options: {
+      validate: submissionParams,
+      pre: [{ method: demandMoveAccess }]
+    }
+  }
 ]
 
 export const move = {
