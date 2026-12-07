@@ -1,0 +1,110 @@
+{% extends 'layouts/page.njk' %}
+
+{% from "govuk/components/back-link/macro.njk" import govukBackLink %}
+{% from "date-picker/macro.njk" import lisDatePicker %}
+{% from "form/macro.njk" import lisForm with context %}
+
+{% block beforeContent %}
+  {{ govukBackLink({
+    text: "Back",
+    href: backLinkHref
+  }) }}
+{% endblock %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      {% if errorList.length %}
+        {{ govukErrorSummary({
+          titleText: "There is a problem",
+          errorList: errorList
+        }) }}
+      {% endif %}
+
+      <h1 class="govuk-heading-l">{{ heading }}</h1>
+
+      {% if showNoCattle %}
+        {{ govukInsetText({
+          text: "There are no cattle currently registered on your holding."
+        }) }}
+      {% endif %}
+
+      {% call lisForm({ action: formAction }) %}
+        {# A form submits with its first submit button when Enter is pressed in a field, so Enter continues rather than removing an animal #}
+        <button type="submit" name="action" value="continue" class="govuk-visually-hidden" tabindex="-1" aria-hidden="true">Continue</button>
+
+        {% for animal in animals %}
+          {% call govukFieldset({
+            attributes: { id: animal.id, tabindex: "-1" },
+            legend: {
+              text: animal.legend,
+              classes: "govuk-fieldset__legend--m"
+            }
+          }) %}
+            {% if isOnMovement %}
+              {{ govukInput({
+                id: animal.earTagNumber.id,
+                name: "earTagNumber",
+                value: animal.earTagNumber.value,
+                label: { text: "Ear tag number" },
+                hint: { text: "Enter the full animal ear tag number. For example, UK123456123456" },
+                errorMessage: animal.earTagNumber.errorMessage,
+                classes: "govuk-input--width-20",
+                spellcheck: false,
+                autocomplete: "off"
+              }) }}
+            {% else %}
+              {{ appAutocomplete({
+                id: animal.earTagNumber.id,
+                name: "earTagNumber",
+                value: animal.earTagNumber.value,
+                label: { text: "Ear tag number" },
+                hint: { text: "Enter all or part of the animal ear tag number, for example the last 3 digits or your herd mark" },
+                errorMessage: animal.earTagNumber.errorMessage,
+                classes: "govuk-input--width-20",
+                containerClasses: "app-autocomplete--width-20",
+                spellcheck: false,
+                autocomplete: "off",
+                items: animal.earTagItems,
+                minLength: 1
+              }) }}
+            {% endif %}
+
+            {{ lisDatePicker({
+              id: animal.movementDate.id,
+              name: "movementDate",
+              value: animal.movementDate.value,
+              label: { text: "Movement date" },
+              hint: {
+                text: "Select from the calendar or enter manually, for example 27/3/2026"
+              },
+              errorMessage: animal.movementDate.errorMessage,
+              maxDate: maxDate
+            }) }}
+
+            {% if animal.canRemove %}
+              <button type="submit" name="action" value="remove-{{ animal.number }}" formaction="{{ animal.removeAction }}" class="govuk-button govuk-button--secondary">Remove<span class="govuk-visually-hidden"> {{ animal.removeLabel }}</span></button>
+            {% endif %}
+          {% endcall %}
+
+          <hr class="govuk-section-break govuk-section-break--m govuk-section-break--visible">
+        {% endfor %}
+
+        {{ govukButton({
+          text: "Add another animal",
+          name: "action",
+          value: "add",
+          classes: "govuk-button--secondary",
+          attributes: { formaction: addAction }
+        }) }}
+
+        {{ govukButton({
+          text: "Continue",
+          name: "action",
+          value: "continue",
+          preventDoubleClick: true
+        }) }}
+      {% endcall %}
+    </div>
+  </div>
+{% endblock %}
