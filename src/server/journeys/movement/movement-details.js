@@ -99,7 +99,7 @@ export function earTagsToLookUp(rows) {
       rows
         .map(({ earTagNumber }) => earTagNumber)
         .filter(canLookUp)
-        .map(plainEarTag)
+        .map((earTag) => plainEarTag(earTag))
     )
   ]
 }
@@ -177,7 +177,9 @@ export function validateMovementDetails(rows, context) {
     onHolding: new Set(
       context.holdingCattle.map(({ earTagNumber }) => plainEarTag(earTagNumber))
     ),
-    registered: new Set(context.registeredEarTags.map(plainEarTag))
+    registered: new Set(
+      context.registeredEarTags.map((earTag) => plainEarTag(earTag))
+    )
   }
   const earlier = new Set()
 
