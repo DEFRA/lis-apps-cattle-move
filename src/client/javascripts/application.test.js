@@ -18,6 +18,11 @@ const {
   LayoutTwo: class {}
 }))
 
+const { initAllAutocompletes, DatePicker } = vi.hoisted(() => ({
+  initAllAutocompletes: vi.fn(),
+  DatePicker: class {}
+}))
+
 vi.mock('govuk-frontend', () => ({
   Button,
   Checkboxes,
@@ -29,11 +34,17 @@ vi.mock('@defra/lis-infra-ui-services/components/layout', () => ({
   layoutComponents: [LayoutOne, LayoutTwo]
 }))
 vi.mock('@defra/lis-infra-ui-services/components/error-pages', () => ({
-  errorPageComponents: [Button, LayoutTwo]
+  errorPageComponents: [LayoutTwo]
+}))
+vi.mock('@defra/lis-infra-ui-services/components/autocomplete', () => ({
+  initAllAutocompletes
+}))
+vi.mock('@defra/lis-infra-ui-services/components/date-picker', () => ({
+  DatePicker
 }))
 
 describe('browser application bootstrap', () => {
-  test('starts each shared layout component, each error page component, then each page-level GOV.UK component, starting a component listed in both shared lists once', async () => {
+  test('starts each shared layout component, each error page component, then each page-level component, starting a component listed in both shared lists once', async () => {
     await import('./application.js')
 
     expect(createAll.mock.calls).toEqual([
@@ -41,8 +52,10 @@ describe('browser application bootstrap', () => {
       [LayoutTwo],
       [Button],
       [Checkboxes],
+      [DatePicker],
       [ErrorSummary],
       [Radios]
     ])
+    expect(initAllAutocompletes).toHaveBeenCalledOnce()
   })
 })

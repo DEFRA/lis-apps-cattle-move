@@ -2,15 +2,23 @@ import Boom from '@hapi/boom'
 import Joi from 'joi'
 import { withErrorContext } from '@defra/lis-infra-ui-services/errors'
 
-import { MOVE_ROUTE, MOVEMENT_TYPE_PAGE } from './paths.js'
+import {
+  MOVE_ROUTE,
+  MOVEMENT_DETAILS_PAGE,
+  MOVEMENT_TYPE_PAGE
+} from './paths.js'
 import { echoed } from './form-limits.js'
 import { demandMoveAccess } from './holding-access.js'
-import { demandUnsentReport } from './report-state.js'
+import { demandMovementType, demandUnsentReport } from './report-state.js'
 import { startReportController } from './start/controller.js'
 import {
   movementTypeController,
   movementTypeSubmitController
 } from './movement-type/controller.js'
+import {
+  movementDetailsController,
+  movementDetailsSubmitController
+} from './movement-details/controller.js'
 
 /** @import { Server } from '@hapi/hapi' */
 
@@ -60,11 +68,25 @@ const movementTypePayload = Joi.object({
   movementType: formField
 }).options({ stripUnknown: true })
 
+// One entry per animal row; a form sends a lone row's fields as strings.
+// No cap on the rows (Q42)
+const rowField = Joi.array().items(Joi.string().allow('')).single().default([])
+
+const movementDetailsPayload = Joi.object({
+  earTagNumber: rowField,
+  movementDate: rowField,
+  action: Joi.string()
+    .pattern(/^(continue|add|remove-[1-9]\d{0,3})$/)
+    .default('continue')
+}).options({ stripUnknown: true })
+
 // Every page of a report but its confirmation closes once it is sent
 const reportPre = [
   { method: demandMoveAccess },
   { method: demandUnsentReport, assign: 'report' }
 ]
+
+const animalPagePre = [...reportPre, { method: demandMovementType }]
 
 /**
  * @param {string} path
@@ -118,6 +140,13 @@ const routes = [
     movementTypeController,
     movementTypeSubmitController,
     movementTypePayload
+  ),
+  ...pageRoutes(
+    `${MOVE_ROUTE}/{submissionId}/${MOVEMENT_DETAILS_PAGE}`,
+    movementDetailsController,
+    movementDetailsSubmitController,
+    movementDetailsPayload,
+    animalPagePre
   )
 ]
 
