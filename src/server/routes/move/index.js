@@ -5,7 +5,8 @@ import { withErrorContext } from '@defra/lis-infra-ui-services/errors'
 import {
   MOVE_ROUTE,
   MOVEMENT_DETAILS_PAGE,
-  MOVEMENT_TYPE_PAGE
+  MOVEMENT_TYPE_PAGE,
+  SUBMIT_PAGE
 } from './paths.js'
 import { CHECK_PAGE } from './check-return.js'
 import { echoed } from './form-limits.js'
@@ -28,6 +29,10 @@ import {
   checkMovementDetailsController,
   checkMovementDetailsSubmitController
 } from './check-movement-details/controller.js'
+import {
+  submitPageController,
+  submitPageSubmitController
+} from './submit/controller.js'
 
 /** @import { Server } from '@hapi/hapi' */
 
@@ -105,6 +110,9 @@ const animalPagePre = [...reportPre, { method: demandMovementType }]
 
 const checkPagePre = [...animalPagePre, { method: demandAnimals }]
 
+// The declaration's form carries its token and nothing else
+const submitPayload = Joi.object({}).options({ stripUnknown: true })
+
 /**
  * @param {string} path
  * @param {object} controller - the page's GET controller
@@ -170,6 +178,13 @@ const routes = [
     checkMovementDetailsController,
     checkMovementDetailsSubmitController,
     checkMovementDetailsPayload,
+    checkPagePre
+  ),
+  ...pageRoutes(
+    `${MOVE_ROUTE}/{submissionId}/${SUBMIT_PAGE}`,
+    submitPageController,
+    submitPageSubmitController,
+    submitPayload,
     checkPagePre
   )
 ]
