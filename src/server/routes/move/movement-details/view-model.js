@@ -97,9 +97,9 @@ export function buildViewModel({
     reportPagePath(cph, submissionId, MOVEMENT_DETAILS_PAGE)
   )
   const rowCounts = isOffMovement ? countEarTags(rows) : undefined
-  const messageFor = (row, field) => {
+  const messageFor = (row, fieldName) => {
     const error = errors.find(
-      (each) => each.row === row && each.field === field
+      (each) => each.row === row && each.field === fieldName
     )
 
     return error && { text: getMessage(error.field, error.code, error.row) }

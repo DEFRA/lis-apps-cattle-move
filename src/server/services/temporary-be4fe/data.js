@@ -32,7 +32,7 @@ export async function findRegisteredEarTags({ earTagNumbers }) {
     allCattle().map(({ earTagNumber }) => plainEarTag(earTagNumber))
   )
 
-  return [...new Set(earTagNumbers.map(plainEarTag))].filter((earTag) =>
-    registered.has(earTag)
-  )
+  return [
+    ...new Set(earTagNumbers.map((earTag) => plainEarTag(earTag)))
+  ].filter((earTag) => registered.has(earTag))
 }
