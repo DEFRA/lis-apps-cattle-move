@@ -1,0 +1,24 @@
+{% extends 'layouts/page.njk' %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      {{ govukPanel({
+        titleText: heading
+      }) }}
+
+      <p class="govuk-body">We have received your movement report. You will also receive a confirmation email.</p>
+
+      <h2 class="govuk-heading-m">What happens next</h2>
+
+      <p class="govuk-body">Records for all animals reported in the movement will be updated in the next 48 hours.</p>
+
+      <p class="govuk-body">You will receive an email once your report has been reviewed if it is successful or we require further information.</p>
+
+      {{ govukButton({
+        text: "Return to the homepage",
+        href: homeHref
+      }) }}
+    </div>
+  </div>
+{% endblock %}
