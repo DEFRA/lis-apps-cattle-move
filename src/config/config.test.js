@@ -65,3 +65,32 @@ describe('session cache ttl', () => {
     )
   })
 })
+
+describe('cattle-move BE4FE settings', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.resetModules()
+  })
+
+  test('reads the cattle-move BE4FE api key from CATTLE_MOVE_API_KEY', async () => {
+    // Arrange
+    vi.stubEnv('CATTLE_MOVE_API_KEY', 'a-cattle-move-api-key')
+
+    // Act
+    const { config } = await import('./config.js?be4fe=api-key')
+
+    // Assert
+    expect(config.get('cattleMoveApi.apiKey')).toBe('a-cattle-move-api-key')
+  })
+
+  test('defaults the BE4FE timeout to 5000', async () => {
+    // Arrange
+    vi.stubEnv('CATTLE_MOVE_API_TIMEOUT', undefined)
+
+    // Act
+    const { config } = await import('./config.js?be4fe=timeout')
+
+    // Assert
+    expect(config.get('cattleMoveApi.timeout')).toBe(5000)
+  })
+})
