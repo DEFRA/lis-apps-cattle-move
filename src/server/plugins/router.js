@@ -2,7 +2,7 @@
 import inert from '@hapi/inert'
 import { createSpokeAuth } from '@defra/lis-hubs-infra-access/authentication'
 
-import { home } from '../routes/home/index.js'
+import { move } from '../routes/move/index.js'
 import { health } from '../routes/health/index.js'
 
 import { serveStaticFiles } from './serve-static-files.js'
@@ -28,7 +28,7 @@ export const router = {
     async register(server) {
       await server.register([inert, spokeAuth])
 
-      await server.register([health, home])
+      await server.register([health, move])
 
       await server.register(serveStaticFiles)
     }

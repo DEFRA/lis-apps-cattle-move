@@ -1,0 +1,158 @@
+import Boom from '@hapi/boom'
+
+import * as submissionClient from '#server/services/temporary-be4fe/submission.js'
+import {
+  demandAnimals,
+  demandMovementType,
+  demandUnsentReport
+} from './report-state.js'
+
+vi.mock(
+  '#server/services/temporary-be4fe/submission.js',
+  async (importOriginal) => ({
+    ...(await importOriginal()),
+    getSubmission: vi.fn()
+  })
+)
+
+const mocks = {
+  getSubmission: vi.mocked(submissionClient.getSubmission)
+}
+
+const REPORT = { cph: '22/001/0001', submissionId: '7ZK-M3Q-A9D' }
+const REPORT_PATH = '/holdings/22/001/0001/cattle/move/7ZK-M3Q-A9D'
+
+/**
+ * @returns {object} a response toolkit whose redirects record their takeover
+ */
+function toolkit() {
+  const redirected = { takeover: vi.fn().mockReturnValue('taken over') }
+  return {
+    continue: Symbol('continue'),
+    redirect: vi.fn().mockReturnValue(redirected),
+    redirected
+  }
+}
+
+describe('report-state', () => {
+  afterEach(() => {
+    vi.clearAllMocks()
+  })
+
+  describe('demandUnsentReport', () => {
+    test('gives an unsent report', async () => {
+      // Arrange
+      const h = toolkit()
+      const report = { ...REPORT, status: 'DRAFT', animals: [] }
+      mocks.getSubmission.mockResolvedValueOnce(report)
+
+      // Act
+      const result = await demandUnsentReport({ params: REPORT }, h)
+
+      // Assert
+      expect(mocks.getSubmission).toHaveBeenCalledWith(REPORT)
+      expect(result).toBe(report)
+    })
+
+    test('redirects a sent report to its confirmation', async () => {
+      // Arrange
+      const h = toolkit()
+      mocks.getSubmission.mockResolvedValueOnce({
+        ...REPORT,
+        status: 'SUBMITTED',
+        animals: []
+      })
+
+      // Act
+      const result = await demandUnsentReport({ params: REPORT }, h)
+
+      // Assert
+      expect(h.redirect).toHaveBeenCalledWith(`${REPORT_PATH}/confirmation`)
+      expect(result).toBe('taken over')
+    })
+
+    test('answers 404 for an id the holding does not have', async () => {
+      // Arrange
+      const h = toolkit()
+      mocks.getSubmission.mockRejectedValueOnce(Boom.notFound())
+
+      // Act
+      const result = demandUnsentReport({ params: REPORT }, h)
+
+      // Assert
+      await expect(result).rejects.toMatchObject({
+        output: { statusCode: 404 }
+      })
+    })
+  })
+
+  describe('demandMovementType', () => {
+    test('redirects to movement-type when no type is chosen', () => {
+      // Arrange
+      const h = toolkit()
+      const request = { params: REPORT, pre: { report: { animals: [] } } }
+
+      // Act
+      const result = demandMovementType(request, h)
+
+      // Assert
+      expect(h.redirect).toHaveBeenCalledWith(`${REPORT_PATH}/movement-type`)
+      expect(result).toBe('taken over')
+    })
+
+    test('continues when a type is chosen', () => {
+      // Arrange
+      const h = toolkit()
+      const request = {
+        params: REPORT,
+        pre: { report: { movementType: 'on', animals: [] } }
+      }
+
+      // Act
+      const result = demandMovementType(request, h)
+
+      // Assert
+      expect(result).toBe(h.continue)
+      expect(h.redirect).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('demandAnimals', () => {
+    test('redirects to movement-type when the report has no animals', () => {
+      // Arrange
+      const h = toolkit()
+      const request = {
+        params: REPORT,
+        pre: { report: { movementType: 'on', animals: [] } }
+      }
+
+      // Act
+      const result = demandAnimals(request, h)
+
+      // Assert
+      expect(h.redirect).toHaveBeenCalledWith(`${REPORT_PATH}/movement-type`)
+      expect(result).toBe('taken over')
+    })
+
+    test('continues when the report has animals', () => {
+      // Arrange
+      const h = toolkit()
+      const request = {
+        params: REPORT,
+        pre: {
+          report: {
+            movementType: 'on',
+            animals: [{ animalId: 'UK400000000001' }]
+          }
+        }
+      }
+
+      // Act
+      const result = demandAnimals(request, h)
+
+      // Assert
+      expect(result).toBe(h.continue)
+      expect(h.redirect).not.toHaveBeenCalled()
+    })
+  })
+})

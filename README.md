@@ -4,9 +4,11 @@ Part of the Livestock Information Service (LIS), which lets livestock keepers, o
 delegates record and manage their animals.
 
 The cattle move microsite will let a signed-in keeper record cattle moving on and off a holding. It is
-a placeholder for now: one page that shows the signed-in user, the move taxonomy and the hub path,
-and it makes no calls to a backend yet. It is a spoke: it has no sign-in of its own and is reached
-through the front-office and back-office hubs.
+the journey to report a cattle movement: movement type, movement details, a check page, the
+declaration and the confirmation. Each holding has one unsent movement report, held for now by a
+temporary in-memory stand-in for its BE4FE (`src/server/services/temporary-be4fe/`), so reports are
+lost when the process restarts. It is a spoke: it has no sign-in of its own and is reached through
+the front-office hub; the back-office hub is answered "Page not found".
 
 Deployed on the Core Delivery Platform (CDP). See the
 [CDP portal service page](https://portal.cdp-int.defra.cloud/services/lis-apps-cattle-move) for
@@ -39,11 +41,16 @@ hub and spoke design.
 
 ### Routes
 
-| Path                            | Purpose                  |
-| ------------------------------- | ------------------------ |
-| `/holdings/{cph*3}/cattle/move` | Placeholder home page    |
-| `/assets/cattle-move/{param*}`  | Built CSS and JavaScript |
-| `/health`                       | Health check             |
+| Path                                                                  | Purpose                                         |
+| --------------------------------------------------------------------- | ----------------------------------------------- |
+| `/holdings/{cph*3}/cattle/move`                                       | Starts or continues the holding's unsent report |
+| `/holdings/{cph*3}/cattle/move/{submissionId}/movement-type`          | Select movement type                            |
+| `/holdings/{cph*3}/cattle/move/{submissionId}/movement-details`       | Ear tag numbers and movement dates              |
+| `/holdings/{cph*3}/cattle/move/{submissionId}/check-movement-details` | Check movement details                          |
+| `/holdings/{cph*3}/cattle/move/{submissionId}/submit`                 | Declaration and Accept and send                 |
+| `/holdings/{cph*3}/cattle/move/{submissionId}/confirmation`           | Confirmation of a sent report                   |
+| `/assets/cattle-move/{param*}`                                        | Built CSS and JavaScript                        |
+| `/health`                                                             | Health check                                    |
 
 ## Prerequisites
 
