@@ -7,9 +7,14 @@ import {
   MOVEMENT_DETAILS_PAGE,
   MOVEMENT_TYPE_PAGE
 } from './paths.js'
+import { CHECK_PAGE } from './check-return.js'
 import { echoed } from './form-limits.js'
 import { demandMoveAccess } from './holding-access.js'
-import { demandMovementType, demandUnsentReport } from './report-state.js'
+import {
+  demandAnimals,
+  demandMovementType,
+  demandUnsentReport
+} from './report-state.js'
 import { startReportController } from './start/controller.js'
 import {
   movementTypeController,
@@ -19,6 +24,10 @@ import {
   movementDetailsController,
   movementDetailsSubmitController
 } from './movement-details/controller.js'
+import {
+  checkMovementDetailsController,
+  checkMovementDetailsSubmitController
+} from './check-movement-details/controller.js'
 
 /** @import { Server } from '@hapi/hapi' */
 
@@ -80,6 +89,12 @@ const movementDetailsPayload = Joi.object({
     .default('continue')
 }).options({ stripUnknown: true })
 
+// Remove names an animal by its id, its ear tag without spaces; no remove is
+// Continue
+const checkMovementDetailsPayload = Joi.object({
+  remove: Joi.string().pattern(/^[0-9A-Z]{1,20}$/i)
+}).options({ stripUnknown: true })
+
 // Every page of a report but its confirmation closes once it is sent
 const reportPre = [
   { method: demandMoveAccess },
@@ -87,6 +102,8 @@ const reportPre = [
 ]
 
 const animalPagePre = [...reportPre, { method: demandMovementType }]
+
+const checkPagePre = [...animalPagePre, { method: demandAnimals }]
 
 /**
  * @param {string} path
@@ -147,6 +164,13 @@ const routes = [
     movementDetailsSubmitController,
     movementDetailsPayload,
     animalPagePre
+  ),
+  ...pageRoutes(
+    `${MOVE_ROUTE}/{submissionId}/${CHECK_PAGE}`,
+    checkMovementDetailsController,
+    checkMovementDetailsSubmitController,
+    checkMovementDetailsPayload,
+    checkPagePre
   )
 ]
 
