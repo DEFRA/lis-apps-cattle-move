@@ -33,4 +33,27 @@ describe('movementTypeSchema', () => {
       expect.objectContaining({ path: ['movementType'], message: 'required' })
     ])
   })
+
+  test.each([
+    ['blank', ''],
+    ['only spaces', '   '],
+    ['neither on nor off', 'sideways'],
+    ['missing', undefined]
+  ])(
+    'gives one error when every error is asked for: %s',
+    (_description, movementType) => {
+      // Arrange
+      const answers = { movementType }
+
+      // Act
+      const { error } = movementTypeSchema.validate(answers, {
+        abortEarly: false
+      })
+
+      // Assert
+      expect(error.details).toEqual([
+        expect.objectContaining({ path: ['movementType'], message: 'required' })
+      ])
+    }
+  )
 })

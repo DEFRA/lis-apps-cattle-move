@@ -20,12 +20,12 @@ export const OFF_MOVEMENT = 'off'
 export const movementTypeSchema = Joi.object({
   movementType: Joi.string()
     .trim()
+    .empty('')
     .valid(ON_MOVEMENT, OFF_MOVEMENT)
     .required()
     .messages({
       'any.only': REQUIRED,
       'any.required': REQUIRED,
-      'string.base': REQUIRED,
-      'string.empty': REQUIRED
+      'string.base': REQUIRED
     })
 })
