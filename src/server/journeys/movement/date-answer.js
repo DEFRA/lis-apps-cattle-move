@@ -1,6 +1,9 @@
-import { isValid, parse } from 'date-fns'
+import { differenceInCalendarDays, isValid, parse } from 'date-fns'
 
 import { DATE_FORMAT, toUkDate } from '#server/common/helpers/calendar-date.js'
+import { answer } from './answer.js'
+
+/** @import Joi from 'joi' */
 
 const DATE_PARTS = 3
 const YEAR_DIGITS = 4
@@ -20,4 +23,30 @@ export function parsedDate(value) {
     isValid(date)
     ? date
     : undefined
+}
+
+/**
+ * @param {string} [earliest] - D/M/YYYY, the first date taken; any when
+ *   left out
+ * @returns {Joi.StringSchema} a date that must be given, D/M/YYYY:
+ *   a real one, today or before in UK time, and not before the earliest
+ */
+export function pastDate(earliest) {
+  return answer().custom((value, helpers) => {
+    const date = parsedDate(value)
+
+    if (!date) {
+      return helpers.message('invalid')
+    }
+
+    if (differenceInCalendarDays(toUkDate(new Date()), date) < 0) {
+      return helpers.message('future')
+    }
+
+    if (earliest && differenceInCalendarDays(date, parsedDate(earliest)) < 0) {
+      return helpers.message('tooEarly')
+    }
+
+    return value
+  })
 }
