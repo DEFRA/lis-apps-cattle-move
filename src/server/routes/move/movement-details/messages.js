@@ -20,7 +20,10 @@ const MESSAGES = {
     invalid: (row) =>
       `Movement date for animal ${row} must be a real date, for example 27/3/2026`,
     future: (row) =>
-      `Movement date for animal ${row} must be today or in the past`
+      `Movement date for animal ${row} must be today or in the past`,
+    // New copy, to be confirmed by content
+    tooEarly: (row) =>
+      `Movement date for animal ${row} must be the same as or after 1 January 2025`
   }
 }
 

@@ -4,24 +4,22 @@
  * page can check every row in one pass and re-render the rows as posted.
  */
 import { isTooLongEarTagNumber, plainEarTag } from '@defra/lis-species-cattle'
-import { differenceInCalendarDays } from 'date-fns'
+import Joi from 'joi'
 
-import { toUkDate } from '#server/common/helpers/calendar-date.js'
-import { parsedDate } from './date-answer.js'
+import { earTagNumberAnswer, REQUIRED } from './answer.js'
+import { pastDate } from './date-answer.js'
 import { ON_MOVEMENT } from './movement-type.js'
 
 export const EAR_TAG_NUMBER = 'earTagNumber'
 export const MOVEMENT_DATE = 'movementDate'
 
 export const NO_ANIMALS = 'noAnimals'
-export const REQUIRED = 'required'
-export const TOO_LONG = 'tooLong'
 export const DUPLICATE = 'duplicate'
 export const NOT_ON_HOLDING = 'notOnHolding'
 export const ALREADY_ON_HOLDING = 'alreadyOnHolding'
 export const NOT_REGISTERED = 'notRegistered'
-export const INVALID = 'invalid'
-export const FUTURE = 'future'
+
+const EARLIEST_MOVEMENT_DATE = '1/1/2025'
 
 /**
  * @typedef {object} Row
@@ -105,57 +103,55 @@ export function earTagsToLookUp(rows) {
 }
 
 /**
- * @param {string} earTagNumber
- * @param {Set<string>} earlier - the plain ear tags of the rows above
- * @param {MovementDetailsContext & { onHolding: Set<string>, registered: Set<string> }} context
- * @returns {string | undefined} the first rule the ear tag breaks
+ * Which animal a row may name: not one of a row above, and for an off
+ * movement one of the holding's cattle, for an on movement an animal
+ * registered nationally that the holding does not have. Ear tag numbers are
+ * compared however they are spaced or cased.
+ * @param {string} earTagNumber - not blank
+ * @param {object} helpers - Joi's, with in its context `movementType`,
+ *   `earTags` (every row's plain ear tag, in page order), `onHolding` and
+ *   `registered` (sets of plain ear tags)
+ * @returns {string | object} the ear tag number, or the Joi error
  */
-function earTagError(earTagNumber, earlier, context) {
-  if (!earTagNumber) {
-    return REQUIRED
-  }
-
-  if (isTooLongEarTagNumber(earTagNumber)) {
-    return TOO_LONG
-  }
-
+function checkMovedAnimal(earTagNumber, helpers) {
+  /** @type {{ movementType: string, earTags: string[], onHolding: Set<string>, registered: Set<string> }} */
+  const { movementType, earTags, onHolding, registered } = helpers.prefs.context
+  const [row] = helpers.state.path
   const id = plainEarTag(earTagNumber)
 
-  if (earlier.has(id)) {
-    return DUPLICATE
+  if (earTags.indexOf(id) < row) {
+    return helpers.message(DUPLICATE)
   }
 
-  if (context.movementType !== ON_MOVEMENT) {
-    return context.onHolding.has(id) ? undefined : NOT_ON_HOLDING
+  if (movementType !== ON_MOVEMENT) {
+    return onHolding.has(id) ? earTagNumber : helpers.message(NOT_ON_HOLDING)
   }
 
-  if (context.onHolding.has(id)) {
-    return ALREADY_ON_HOLDING
+  if (onHolding.has(id)) {
+    return helpers.message(ALREADY_ON_HOLDING)
   }
 
-  return context.registered.has(id) ? undefined : NOT_REGISTERED
+  return registered.has(id) ? earTagNumber : helpers.message(NOT_REGISTERED)
 }
 
 /**
- * @param {string} movementDate
- * @returns {string | undefined} the first rule the date breaks: given, a
- *   real D/M/YYYY date, and today or before in UK time
+ * The animals of a movement, at least one. Each rule's message is the code
+ * of its error, which the page words in its messages.js. Validate it with,
+ * as context, what checkMovedAnimal() reads.
  */
-function movementDateError(movementDate) {
-  if (!movementDate) {
-    return REQUIRED
-  }
-
-  const date = parsedDate(movementDate)
-
-  if (!date) {
-    return INVALID
-  }
-
-  return differenceInCalendarDays(toUkDate(new Date()), date) < 0
-    ? FUTURE
-    : undefined
-}
+const movementDetailsSchema = Joi.array()
+  .items(
+    Joi.object({
+      [EAR_TAG_NUMBER]: earTagNumberAnswer(checkMovedAnimal),
+      [MOVEMENT_DATE]: pastDate(EARLIEST_MOVEMENT_DATE)
+    }).unknown()
+  )
+  .min(1)
+  .messages({
+    'any.required': REQUIRED,
+    'string.base': REQUIRED,
+    'array.min': NO_ANIMALS
+  })
 
 /**
  * Checks every row. Wholly blank rows are dropped first, so the animals are
@@ -167,34 +163,30 @@ function movementDateError(movementDate) {
  */
 export function validateMovementDetails(rows, context) {
   const animals = withoutBlankRows(rows)
-
-  if (animals.length === 0) {
-    return [{ row: 1, field: EAR_TAG_NUMBER, code: NO_ANIMALS }]
-  }
-
-  const checks = {
-    ...context,
-    onHolding: new Set(
-      context.holdingCattle.map(({ earTagNumber }) => plainEarTag(earTagNumber))
-    ),
-    registered: new Set(
-      context.registeredEarTags.map((earTag) => plainEarTag(earTag))
-    )
-  }
-  const earlier = new Set()
-
-  return animals.flatMap(({ earTagNumber, movementDate }, index) => {
-    const row = index + 1
-    const earTagCode = earTagError(earTagNumber, earlier, checks)
-    const dateCode = movementDateError(movementDate)
-
-    if (earTagNumber) {
-      earlier.add(plainEarTag(earTagNumber))
+  const { error } = movementDetailsSchema.validate(animals, {
+    abortEarly: false,
+    context: {
+      movementType: context.movementType,
+      earTags: animals.map(({ earTagNumber }) =>
+        plainEarTag(earTagNumber ?? '')
+      ),
+      onHolding: new Set(
+        context.holdingCattle.map(({ earTagNumber }) =>
+          plainEarTag(earTagNumber)
+        )
+      ),
+      registered: new Set(
+        context.registeredEarTags.map((earTag) => plainEarTag(earTag))
+      )
     }
-
-    return [
-      earTagCode && { row, field: EAR_TAG_NUMBER, code: earTagCode },
-      dateCode && { row, field: MOVEMENT_DATE, code: dateCode }
-    ].filter(Boolean)
   })
+
+  // No animals at all is an error of the list, shown on animal 1's ear tag
+  return (error?.details ?? []).map(
+    ({ path: [index = 0, field = EAR_TAG_NUMBER], message }) => ({
+      row: index + 1,
+      field,
+      code: message
+    })
+  )
 }

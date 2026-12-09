@@ -46,6 +46,12 @@ describe('movement details messages', () => {
       'future',
       1,
       'Movement date for animal 1 must be today or in the past'
+    ],
+    [
+      'movementDate',
+      'tooEarly',
+      1,
+      'Movement date for animal 1 must be the same as or after 1 January 2025'
     ]
   ])('%s %s for animal %i reads %s', (field, code, row, expected) => {
     // Act

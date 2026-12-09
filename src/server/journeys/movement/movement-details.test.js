@@ -303,13 +303,49 @@ describe('movement-details', () => {
 
     test('a dead animal is not checked: an ear tag known nationally is enough on', () => {
       // Arrange: the lookup does not say whether an animal is alive
-      const rows = [row(ELSEWHERE, '1/1/2020')]
+      const rows = [row(ELSEWHERE, '1/1/2025')]
 
       // Act
       const errors = validateMovementDetails(rows, on)
 
       // Assert
       expect(errors).toEqual([])
+    })
+
+    test.each([
+      ['on', on, ELSEWHERE],
+      ['off', off, ON_HOLDING]
+    ])(
+      'a date before 1 January 2025 is tooEarly for an %s movement',
+      (_description, context, earTagNumber) => {
+        // Arrange
+        const rows = [row(earTagNumber, '31/12/2024')]
+
+        // Act
+        const errors = validateMovementDetails(rows, context)
+
+        // Assert
+        expect(errors).toEqual([
+          { row: 1, field: 'movementDate', code: 'tooEarly' }
+        ])
+      }
+    )
+
+    test('a row with a field that is not text is required on that field', () => {
+      // Arrange: a stored animal with nothing where its answers should be
+      const rows = [
+        { earTagNumber: undefined, movementDate: TODAY, animalId: 'a1' },
+        { earTagNumber: ON_HOLDING, movementDate: null }
+      ]
+
+      // Act
+      const errors = validateMovementDetails(rows, off)
+
+      // Assert
+      expect(errors).toEqual([
+        { row: 1, field: 'earTagNumber', code: 'required' },
+        { row: 2, field: 'movementDate', code: 'required' }
+      ])
     })
 
     test('errors come in page order with the row numbers after blank rows are dropped', () => {
