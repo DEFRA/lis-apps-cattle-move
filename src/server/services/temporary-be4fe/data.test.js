@@ -9,7 +9,8 @@ describe('temporary holding data', () => {
     const cattle = await getHoldingCattle(holding)
 
     // Assert
-    expect(cattle).toEqual([
+    expect(cattle).toHaveLength(20)
+    expect(cattle.slice(0, 3)).toEqual([
       {
         earTagNumber: 'UK200000000001',
         dateOfBirth: '2023-02-01',
@@ -30,6 +31,29 @@ describe('temporary holding data', () => {
       }
     ])
   })
+
+  test.each([
+    ['22/001/0001', 'UK200000000020', 'Male'],
+    ['02/202/0021', 'UK400000000020', 'Female']
+  ])(
+    'getHoldingCattle gives %s twenty cattle, the last %s',
+    async (cph, earTagNumber, sex) => {
+      // Arrange
+      const holding = { cph }
+
+      // Act
+      const cattle = await getHoldingCattle(holding)
+
+      // Assert
+      expect(cattle).toHaveLength(20)
+      expect(cattle.at(-1)).toEqual({
+        earTagNumber,
+        dateOfBirth: '2023-02-21',
+        sex,
+        breed: 'Charolais'
+      })
+    }
+  )
 
   test('getHoldingCattle gives none for a holding with no fixture', async () => {
     // Arrange
