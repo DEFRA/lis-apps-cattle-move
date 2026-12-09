@@ -23,7 +23,7 @@ const MESSAGES = {
       `Movement date for animal ${row} must be today or in the past`,
     // New copy, to be confirmed by content
     tooEarly: (row) =>
-      `Movement date for animal ${row} must be the same as or after 1 January 2025`
+      `Movement date for animal ${row} must be on or after 1 January 2025`
   }
 }
 
