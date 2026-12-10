@@ -1,0 +1,25 @@
+@use 'govuk-frontend' as *;
+
+// A list of items that can be added to and removed from by posting the
+// form, laid out as the prototype's add another component is: a rule under
+// each item, and the add button on a row of its own above Continue.
+.app-add-another {
+  margin-bottom: govuk-spacing(8);
+}
+
+.app-add-another__item {
+  margin-top: govuk-spacing(6);
+  margin-bottom: govuk-spacing(4);
+
+  &:first-of-type {
+    margin-top: 0;
+  }
+}
+
+.app-add-another__item-container {
+  border-bottom: 2px solid govuk-colour('black', $variant: 'tint-25');
+}
+
+.app-add-another__add-button {
+  display: block;
+}

@@ -33,14 +33,17 @@
         {# A form submits with its first submit button when Enter is pressed in a field, so Enter continues rather than removing an animal #}
         <button type="submit" name="action" value="continue" class="govuk-visually-hidden" tabindex="-1" aria-hidden="true">Continue</button>
 
+        <div class="app-add-another">
         {% for animal in animals %}
           {% call govukFieldset({
+            classes: "app-add-another__item",
             attributes: { id: animal.id, tabindex: "-1" },
             legend: {
               text: animal.legend,
               classes: "govuk-fieldset__legend--m"
             }
           }) %}
+            <div class="app-add-another__item-container">
             {% if isOnMovement %}
               {{ govukInput({
                 id: animal.earTagNumber.id,
@@ -85,18 +88,18 @@
             {% if animal.canRemove %}
               <button type="submit" name="action" value="remove-{{ animal.number }}" formaction="{{ animal.removeAction }}" class="govuk-button govuk-button--secondary">Remove<span class="govuk-visually-hidden"> {{ animal.removeLabel }}</span></button>
             {% endif %}
+            </div>
           {% endcall %}
-
-          <hr class="govuk-section-break govuk-section-break--m govuk-section-break--visible">
         {% endfor %}
 
         {{ govukButton({
           text: "Add another animal",
           name: "action",
           value: "add",
-          classes: "govuk-button--secondary",
+          classes: "govuk-button--secondary app-add-another__add-button",
           attributes: { formaction: addAction }
         }) }}
+        </div>
 
         {{ govukButton({
           text: "Continue",
