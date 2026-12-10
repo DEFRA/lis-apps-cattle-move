@@ -1,0 +1,21 @@
+@use 'govuk-frontend' as *;
+
+// A button that posts, styled as a GOV.UK link so it sits beside real links
+// (for example Remove next to Change in a summary card's actions).
+.app-link-button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: $govuk-link-colour;
+  font: inherit;
+  cursor: pointer;
+
+  @include govuk-link-common;
+  @include govuk-link-style-default;
+
+  // A button takes the button text colour here, where a link takes LinkText
+  @media (forced-colors: active) {
+    color: LinkText;
+  }
+}
