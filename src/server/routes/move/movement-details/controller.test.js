@@ -311,13 +311,13 @@ describe('movement details page', () => {
     // Assert
     expect(statusCode).toBe(statusCodes.ok)
     expect(result).toContain(
-      '<fieldset class="govuk-fieldset" id="animal-1" tabindex="-1">'
+      '<fieldset class="govuk-fieldset app-add-another__item" id="animal-1" tabindex="-1">'
     )
     expect(result).toContain(
-      '<fieldset class="govuk-fieldset" id="animal-3" tabindex="-1">'
+      '<fieldset class="govuk-fieldset app-add-another__item" id="animal-3" tabindex="-1">'
     )
     expect(result).toContain(
-      `value="add" name="action" class="govuk-button govuk-button--secondary" data-module="govuk-button" formaction="${pageUrl}#animal-4"`
+      `value="add" name="action" class="govuk-button govuk-button--secondary app-add-another__add-button" data-module="govuk-button" formaction="${pageUrl}#animal-4"`
     )
     expect(result).toContain(
       `value="remove-1" formaction="${pageUrl}#animal-1"`

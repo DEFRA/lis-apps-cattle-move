@@ -14,7 +14,7 @@ import { SUBMITTED_STATUS } from './submission.js'
 /** @import { HeldAnimal, Report, ReportKey } from './store.js' */
 
 /**
- * @typedef {object} AnimalRow - an animal as the keeper gives it
+ * @typedef {object} DraftMovement - an animal as the keeper gives it
  * @property {string} earTagNumber - as typed
  * @property {string} movementDate - D/M/YYYY, as typed
  */
@@ -46,7 +46,7 @@ export async function getAnimals(key) {
 
 /**
  * Makes the report's animals exactly these, in this order.
- * @param {ReportKey & { animals: AnimalRow[] }} rows
+ * @param {ReportKey & { animals: DraftMovement[] }} rows
  * @returns {Promise<void>}
  * @throws {Boom.Boom} not found, for a report the holding does not have;
  *   conflict, for one already sent
