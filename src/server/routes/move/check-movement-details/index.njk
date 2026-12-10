@@ -29,7 +29,7 @@
               {% if card.removeValue %}
                 <li class="govuk-summary-card__action">
                   {% call lisForm({ action: card.removeAction }) %}
-                    <button type="submit" name="remove" value="{{ card.removeValue }}" class="govuk-button govuk-button--secondary govuk-!-margin-bottom-0" data-module="govuk-button" data-prevent-double-click="true">Remove<span class="govuk-visually-hidden"> {{ card.name }}</span></button>
+                    <button type="submit" name="remove" value="{{ card.removeValue }}" class="app-link-button" data-module="govuk-button" data-prevent-double-click="true">Remove<span class="govuk-visually-hidden"> {{ card.name }}</span></button>
                   {% endcall %}
                 </li>
               {% endif %}
