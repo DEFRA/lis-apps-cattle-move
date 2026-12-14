@@ -22,7 +22,7 @@ import Boom from '@hapi/boom'
  * @typedef {object} HeldAnimal - an animal of a movement report
  * @property {string} animalId - its ear tag number in capitals with no
  *   spaces
- * @property {string} earTagNumber - as typed
+ * @property {string} earTagNumber - in capitals with no spaces
  * @property {string} movementDate - D/M/YYYY, as typed
  */
 

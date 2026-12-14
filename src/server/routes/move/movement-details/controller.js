@@ -3,6 +3,7 @@ import { statusCodes } from '@defra/lis-infra-ui-services/status-codes'
 import * as animalClient from '#server/services/temporary-be4fe/animal.js'
 import * as dataClient from '#server/services/temporary-be4fe/data.js'
 import {
+  asHeldRows,
   rowsFrom,
   withoutBlankRows
 } from '#server/journeys/movement/movement-details.js'
@@ -128,7 +129,10 @@ export const movementDetailsSubmitController = {
       return page.code(statusCodes.badRequest)
     }
 
-    await animalClient.replaceAnimals({ ...reportOf(request), animals: rows })
+    await animalClient.replaceAnimals({
+      ...reportOf(request),
+      animals: asHeldRows(rows)
+    })
 
     const { cph, submissionId } = request.params
 

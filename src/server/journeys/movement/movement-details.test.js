@@ -1,4 +1,5 @@
 import {
+  asHeldRows,
   earTagsToLookUp,
   rowsFrom,
   validateMovementDetails,
@@ -76,6 +77,21 @@ describe('movement-details', () => {
       expect(kept).toEqual([
         { earTagNumber: 'UK1', movementDate: '' },
         { earTagNumber: '', movementDate: '1/1/2026' }
+      ])
+    })
+  })
+
+  describe('asHeldRows()', () => {
+    test('holds each ear tag number in capitals with no spaces, leaving the dates', () => {
+      // Arrange
+      const rows = [{ earTagNumber: 'uk 123456 700123', movementDate: TODAY }]
+
+      // Act
+      const held = asHeldRows(rows)
+
+      // Assert
+      expect(held).toEqual([
+        { earTagNumber: 'UK123456700123', movementDate: TODAY }
       ])
     })
   })
