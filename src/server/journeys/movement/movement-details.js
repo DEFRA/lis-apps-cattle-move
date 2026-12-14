@@ -79,6 +79,19 @@ export function withoutBlankRows(rows) {
 }
 
 /**
+ * @param {Row[]} rows - rows that passed validation
+ * @returns {Row[]} the rows as they are held: each ear tag number in capitals
+ *   with no spaces, however it was typed (validation refuses a blank one and
+ *   one that is too long)
+ */
+export function asHeldRows(rows) {
+  return rows.map((row) => ({
+    ...row,
+    earTagNumber: plainEarTag(row.earTagNumber)
+  }))
+}
+
+/**
  * @param {string} earTagNumber
  * @returns {boolean} whether it may be looked up: given and not too long
  */

@@ -15,7 +15,7 @@ import { SUBMITTED_STATUS } from './submission.js'
 
 /**
  * @typedef {object} DraftMovement - an animal as the keeper gives it
- * @property {string} earTagNumber - as typed
+ * @property {string} earTagNumber - in capitals with no spaces
  * @property {string} movementDate - D/M/YYYY, as typed
  */
 

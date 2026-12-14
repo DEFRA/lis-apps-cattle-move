@@ -428,6 +428,78 @@ describe('movement details page', () => {
     expect(mocks.replaceAnimals).not.toHaveBeenCalled()
   })
 
+  test('POST continue saves a spaced lower-case ear tag number in capitals with no spaces', async () => {
+    // Arrange
+    mocks.getSubmission.mockResolvedValue(unsentReport('on'))
+    mocks.findRegisteredEarTags.mockResolvedValue(['UK123456700123'])
+
+    // Act
+    const { statusCode } = await post(
+      server,
+      PAGE_URL,
+      'earTagNumber=uk+123456+700123&movementDate=1%2F11%2F2026&action=continue'
+    )
+
+    // Assert
+    expect(statusCode).toBe(302)
+    expect(mocks.replaceAnimals).toHaveBeenCalledWith({
+      ...REPORT,
+      animals: [{ earTagNumber: 'UK123456700123', movementDate: '1/11/2026' }]
+    })
+  })
+
+  test('POST add keeps the ear tag numbers as typed', async () => {
+    // Arrange
+    mocks.getSubmission.mockResolvedValue(unsentReport('on'))
+
+    // Act
+    const added = await post(
+      server,
+      PAGE_URL,
+      'earTagNumber=uk+123456+700123&movementDate=&action=add'
+    )
+
+    // Assert
+    expect(fieldValue(added.result, 'earTagNumber-1')).toBe('uk 123456 700123')
+    expect(mocks.replaceAnimals).not.toHaveBeenCalled()
+  })
+
+  test('POST remove keeps the ear tag numbers as typed', async () => {
+    // Arrange
+    mocks.getSubmission.mockResolvedValue(unsentReport('on'))
+
+    // Act
+    const removed = await post(
+      server,
+      PAGE_URL,
+      'earTagNumber=uk+123456+700123&movementDate=&earTagNumber=uk+2&movementDate=&action=remove-2'
+    )
+
+    // Assert
+    expect(fieldValue(removed.result, 'earTagNumber-1')).toBe(
+      'uk 123456 700123'
+    )
+    expect(mocks.replaceAnimals).not.toHaveBeenCalled()
+  })
+
+  test('POST continue with an error shows the ear tag number as typed and saves nothing', async () => {
+    // Arrange
+    mocks.getSubmission.mockResolvedValue(unsentReport('on'))
+    mocks.findRegisteredEarTags.mockResolvedValue([])
+
+    // Act
+    const { statusCode, result } = await post(
+      server,
+      PAGE_URL,
+      'earTagNumber=uk+123456+700123&movementDate=1%2F11%2F2026&action=continue'
+    )
+
+    // Assert
+    expect(statusCode).toBe(statusCodes.badRequest)
+    expect(fieldValue(result, 'earTagNumber-1')).toBe('uk 123456 700123')
+    expect(mocks.replaceAnimals).not.toHaveBeenCalled()
+  })
+
   test('POST continue saves the rows in order and redirects to check-movement-details', async () => {
     // Arrange
     mocks.getSubmission.mockResolvedValue(unsentReport('on'))
