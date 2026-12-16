@@ -1,7 +1,7 @@
 import { statusCodes } from '@defra/lis-infra-ui-services/status-codes'
 
-import * as animalClient from '#server/services/temporary-be4fe/animal.js'
-import * as dataClient from '#server/services/temporary-be4fe/data.js'
+import * as animalClient from '#server/services/be4fe/animal.js'
+import * as dataClient from '#server/services/be4fe/data.js'
 import {
   asHeldRows,
   rowsFrom,

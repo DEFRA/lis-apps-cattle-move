@@ -1,4 +1,4 @@
-import * as submissionClient from '#server/services/temporary-be4fe/submission.js'
+import * as submissionClient from '#server/services/be4fe/submission.js'
 import { MOVEMENT_TYPE_PAGE, reportPagePath } from '../paths.js'
 import { reportOf } from '../report-key.js'
 import { buildViewModel } from './view-model.js'

@@ -1,5 +1,5 @@
 /** @import { Request } from '@hapi/hapi' */
-/** @import { HoldingKey, ReportKey } from '#server/services/temporary-be4fe/store.js' */
+/** @import { HoldingKey, ReportKey } from '#server/services/be4fe/client.js' */
 
 /**
  * @param {Request} request

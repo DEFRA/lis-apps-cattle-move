@@ -37,6 +37,28 @@ const nunjucksConfig = createNunjucksConfig({
   moduleId
 })
 
+function getSupportedRoutes(server) {
+  return server
+    .table()
+    .map(({ method, path: routePath }) => ({
+      method: method.toUpperCase(),
+      path: routePath
+    }))
+    .sort(
+      (left, right) =>
+        left.path.localeCompare(right.path) ||
+        left.method.localeCompare(right.method)
+    )
+}
+
+function dumpSupportedRoutes() {
+  const routes = getSupportedRoutes(this)
+
+  logger.info({ routes }, 'Supported routes')
+
+  return routes
+}
+
 /**
  * @returns {Promise<Server>}
  */
@@ -99,6 +121,7 @@ export async function createServer() {
     router
   ])
 
+  server.decorate('server', 'dumpSupportedRoutes', dumpSupportedRoutes)
   server.route(createNotFoundRoute())
   server.ext('onPreResponse', catchAll)
 

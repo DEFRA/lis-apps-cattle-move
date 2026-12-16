@@ -1,5 +1,5 @@
-import * as animalClient from '#server/services/temporary-be4fe/animal.js'
-import * as dataClient from '#server/services/temporary-be4fe/data.js'
+import * as animalClient from '#server/services/be4fe/animal.js'
+import * as dataClient from '#server/services/be4fe/data.js'
 import {
   earTagsToLookUp,
   validateMovementDetails
@@ -10,7 +10,7 @@ import { MOVEMENT_DETAILS_PAGE, reportPagePath } from './paths.js'
 import { reportOf } from './report-key.js'
 
 /** @import { Request } from '@hapi/hapi' */
-/** @import { HoldingAnimal } from '#server/services/temporary-be4fe/holdings.js' */
+/** @import { HoldingAnimal } from '#server/services/be4fe/data.js' */
 /** @import { Row, RowError } from '#server/journeys/movement/movement-details.js' */
 
 /**

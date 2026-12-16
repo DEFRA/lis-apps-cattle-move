@@ -16,7 +16,7 @@ import {
 } from '../paths.js'
 import { getMessage } from './messages.js'
 
-/** @import { HoldingAnimal } from '#server/services/temporary-be4fe/holdings.js' */
+/** @import { HoldingAnimal } from '#server/services/be4fe/data.js' */
 /** @import { Row, RowError } from '#server/journeys/movement/movement-details.js' */
 
 const PAGE_TITLE = 'Movement details'

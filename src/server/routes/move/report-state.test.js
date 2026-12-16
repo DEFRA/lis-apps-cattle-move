@@ -1,19 +1,16 @@
 import Boom from '@hapi/boom'
 
-import * as submissionClient from '#server/services/temporary-be4fe/submission.js'
+import * as submissionClient from '#server/services/be4fe/submission.js'
 import {
   demandAnimals,
   demandMovementType,
   demandUnsentReport
 } from './report-state.js'
 
-vi.mock(
-  '#server/services/temporary-be4fe/submission.js',
-  async (importOriginal) => ({
-    ...(await importOriginal()),
-    getSubmission: vi.fn()
-  })
-)
+vi.mock('#server/services/be4fe/submission.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  getSubmission: vi.fn()
+}))
 
 const mocks = {
   getSubmission: vi.mocked(submissionClient.getSubmission)

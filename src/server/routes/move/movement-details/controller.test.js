@@ -3,22 +3,19 @@ import { statusCodes } from '@defra/lis-infra-ui-services/status-codes'
 
 import { spokeAuth } from '#test-helpers/spoke-auth.js'
 import { createServer } from '#server/server.js'
-import * as animalClient from '#server/services/temporary-be4fe/animal.js'
-import * as dataClient from '#server/services/temporary-be4fe/data.js'
-import * as submissionClient from '#server/services/temporary-be4fe/submission.js'
+import * as animalClient from '#server/services/be4fe/animal.js'
+import * as dataClient from '#server/services/be4fe/data.js'
+import * as submissionClient from '#server/services/be4fe/submission.js'
 
-vi.mock(
-  '#server/services/temporary-be4fe/submission.js',
-  async (importOriginal) => ({
-    ...(await importOriginal()),
-    getSubmission: vi.fn()
-  })
-)
-vi.mock('#server/services/temporary-be4fe/animal.js', () => ({
+vi.mock('#server/services/be4fe/submission.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  getSubmission: vi.fn()
+}))
+vi.mock('#server/services/be4fe/animal.js', () => ({
   getAnimals: vi.fn(),
   replaceAnimals: vi.fn()
 }))
-vi.mock('#server/services/temporary-be4fe/data.js', () => ({
+vi.mock('#server/services/be4fe/data.js', () => ({
   getHoldingCattle: vi.fn(),
   findRegisteredEarTags: vi.fn()
 }))

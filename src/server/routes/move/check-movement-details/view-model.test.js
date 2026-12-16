@@ -82,6 +82,25 @@ describe('check movement details view model', () => {
     expect(result.movementTypeRows[0].value.text).toBe('On movement')
   })
 
+  test('an off movement animal the BE4FE knows little of shows blank date of birth, sex and breed', () => {
+    // Act
+    const result = buildViewModel({
+      request: { params },
+      movementType: 'off',
+      animals: [FIRST],
+      holdingCattle: [{ earTagNumber: 'UK200000000001' }]
+    })
+
+    // Assert
+    expect(rowsOf(result.cards[0])).toEqual([
+      ['Ear tag number', 'UK 200000 000001'],
+      ['Date of birth', ''],
+      ['Sex', ''],
+      ['Breed', ''],
+      ['Off movement date', '26 November 2026']
+    ])
+  })
+
   test('an off movement animal no longer on the holding shows ear tag and date only', () => {
     // Act
     const result = buildViewModel({

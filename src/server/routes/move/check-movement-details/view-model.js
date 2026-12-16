@@ -11,8 +11,8 @@ import {
   reportPagePath
 } from '../paths.js'
 
-/** @import { HeldAnimal } from '#server/services/temporary-be4fe/store.js' */
-/** @import { HoldingAnimal } from '#server/services/temporary-be4fe/holdings.js' */
+/** @import { HeldAnimal } from '#server/services/be4fe/animal.js' */
+/** @import { HoldingAnimal } from '#server/services/be4fe/data.js' */
 
 const PAGE_TITLE = 'Check movement details'
 const LONG_DATE = 'd MMMM yyyy'
@@ -47,9 +47,14 @@ function herdRecordRows(herdRecord) {
   }
 
   return [
-    row('Date of birth', format(parseISO(herdRecord.dateOfBirth), LONG_DATE)),
-    row('Sex', herdRecord.sex),
-    row('Breed', herdRecord.breed)
+    row(
+      'Date of birth',
+      herdRecord.dateOfBirth
+        ? format(parseISO(herdRecord.dateOfBirth), LONG_DATE)
+        : ''
+    ),
+    row('Sex', herdRecord.sex ?? ''),
+    row('Breed', herdRecord.breed ?? '')
   ]
 }
 
