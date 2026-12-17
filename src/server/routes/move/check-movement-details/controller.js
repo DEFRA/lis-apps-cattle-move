@@ -1,5 +1,5 @@
-import * as animalClient from '#server/services/temporary-be4fe/animal.js'
-import * as dataClient from '#server/services/temporary-be4fe/data.js'
+import * as animalClient from '#server/services/be4fe/animal.js'
+import * as dataClient from '#server/services/be4fe/data.js'
 import { OFF_MOVEMENT } from '#server/journeys/movement/movement-type.js'
 import { recheckAnimals } from '../animal-rules.js'
 import { CHECK_PAGE } from '../check-return.js'

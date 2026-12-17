@@ -3,15 +3,12 @@ import { statusCodes } from '@defra/lis-infra-ui-services/status-codes'
 
 import { spokeAuth } from '#test-helpers/spoke-auth.js'
 import { createServer } from '#server/server.js'
-import * as submissionClient from '#server/services/temporary-be4fe/submission.js'
+import * as submissionClient from '#server/services/be4fe/submission.js'
 
-vi.mock(
-  '#server/services/temporary-be4fe/submission.js',
-  async (importOriginal) => ({
-    ...(await importOriginal()),
-    getSubmission: vi.fn()
-  })
-)
+vi.mock('#server/services/be4fe/submission.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  getSubmission: vi.fn()
+}))
 
 const REPORT = { cph: '22/001/0001', submissionId: '7ZK-M3Q-A9D' }
 const REPORT_PATH = '/holdings/22/001/0001/cattle/move/7ZK-M3Q-A9D'

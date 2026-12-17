@@ -1,4 +1,5 @@
-/** @import { Request, ResponseToolkit, ResponseObject } from '@hapi/hapi' */
+/** @import { Request, ResponseObject, ResponseToolkit } from '@hapi/hapi' */
+
 import { statusCodes } from '@defra/lis-infra-ui-services/status-codes'
 
 /**
@@ -6,10 +7,11 @@ import { statusCodes } from '@defra/lis-infra-ui-services/status-codes'
  */
 export const healthController = {
   /**
-   * Responds with a success message.
-   * @param {Request} _request - The Hapi request
-   * @param {ResponseToolkit} h - The Hapi response toolkit
-   * @returns {ResponseObject} The health-check response
+   * Handles the request and returns the response.
+   *
+   * @param {Request} _request - the Hapi request (unused)
+   * @param {ResponseToolkit} h - the Hapi response toolkit
+   * @returns {ResponseObject} the response
    */
   handler(_request, h) {
     return h.response({ message: 'success' }).code(statusCodes.ok)

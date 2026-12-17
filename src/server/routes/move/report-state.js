@@ -1,4 +1,4 @@
-import * as submissionClient from '#server/services/temporary-be4fe/submission.js'
+import * as submissionClient from '#server/services/be4fe/submission.js'
 import {
   CONFIRMATION_PAGE,
   MOVEMENT_TYPE_PAGE,

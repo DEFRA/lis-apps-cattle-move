@@ -1,7 +1,7 @@
-import * as dataClient from '#server/services/temporary-be4fe/data.js'
+import * as dataClient from '#server/services/be4fe/data.js'
 import { judgeRows } from './animal-rules.js'
 
-vi.mock('#server/services/temporary-be4fe/data.js', () => ({
+vi.mock('#server/services/be4fe/data.js', () => ({
   getHoldingCattle: vi.fn(),
   findRegisteredEarTags: vi.fn()
 }))

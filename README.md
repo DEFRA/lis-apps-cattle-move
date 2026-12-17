@@ -34,7 +34,10 @@ The hubs proxy this app at its registry mount and forward the path unchanged. As
   [lis-species-cattle](https://github.com/DEFRA/lis-species-cattle) (cattle content),
   [lis-taxonomy-move](https://github.com/DEFRA/lis-taxonomy-move) (move taxonomy).
 
-`lis-be4fe-cattle-move` exists in lis-dev (published on port 8088) but this app does not call it yet.
+The holding's cattle come from `lis-be4fe-cattle-move` (`GET /data/{county}/{parish}/{holding}/animals`; published on port 8088 in
+lis-dev). The national ear tag lookup for an on movement is `POST /data/animals/registered` on the same BE4FE. Movement reports are held by the
+BE4FE's submission endpoints (`/submission/...`), which send a report to the cattle API as a move bundle; the movement type is the
+report's `movementType` property.
 
 See [HUB-ARCHITECTURE.md](https://github.com/DEFRA/lis-dev/blob/main/HUB-ARCHITECTURE.md) for the
 hub and spoke design.

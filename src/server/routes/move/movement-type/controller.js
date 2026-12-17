@@ -1,6 +1,6 @@
 import { statusCodes } from '@defra/lis-infra-ui-services/status-codes'
 
-import * as submissionClient from '#server/services/temporary-be4fe/submission.js'
+import * as submissionClient from '#server/services/be4fe/submission.js'
 import { movementTypeSchema } from '#server/journeys/movement/movement-type.js'
 import { CHECK_PAGE, isReturningToCheck, keepReturn } from '../check-return.js'
 import { MOVEMENT_DETAILS_PAGE, reportPagePath } from '../paths.js'

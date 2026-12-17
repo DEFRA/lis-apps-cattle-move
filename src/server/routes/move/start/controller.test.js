@@ -1,7 +1,7 @@
-import * as submissionClient from '#server/services/temporary-be4fe/submission.js'
+import * as submissionClient from '#server/services/be4fe/submission.js'
 import { startReportController } from './controller.js'
 
-vi.mock('#server/services/temporary-be4fe/submission.js')
+vi.mock('#server/services/be4fe/submission.js')
 
 const mocks = {
   startReport: vi.mocked(submissionClient.startReport)
