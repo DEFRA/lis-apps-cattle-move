@@ -84,8 +84,8 @@ export function buildViewModel({
   const { pageTitle, dateLabel } = WORDING[direction]
   const queued = queuedEarTagsOf(request)
   const queuedSet = new Set(queued.map((earTag) => plainEarTag(earTag)))
-  const messageFor = (field) => {
-    const error = errors.find((each) => each.field === field)
+  const messageFor = (name) => {
+    const error = errors.find((each) => each.field === name)
 
     return error && { text: getMessage(error.field, error.code) }
   }
