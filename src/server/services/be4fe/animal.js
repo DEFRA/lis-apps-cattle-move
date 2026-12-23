@@ -11,10 +11,10 @@ import {
   ISO_DATE_FORMAT
 } from '#server/common/helpers/calendar-date.js'
 import { plainEarTag } from '@defra/lis-species-cattle'
-import { submissions } from '#server/services/be4fe/client.js'
+import { submissionsFor } from '#server/services/be4fe/client.js'
 
 /** @import Boom from '@hapi/boom' */
-/** @import { ReportKey } from '#server/services/be4fe/client.js' */
+/** @import { AnimalKey, ReportKey } from '#server/services/be4fe/client.js' */
 
 /**
  * @typedef {object} HeldAnimal - an animal of a movement report
@@ -83,29 +83,31 @@ function fromDataItems(animalId, data) {
 }
 
 /**
- * @param {ReportKey} key
- * @returns {Promise<string[]>} the ids of the report's animals, in order
- * @throws {Boom.Boom} not found, for a report the BE4FE does not hold under
- *   the holding
+ * @param {AnimalKey} key
+ * @returns {Promise<HeldAnimal>} the animal of the report
+ * @throws {Boom.Boom} not found, for an animal the BE4FE does not hold in
+ *   the report
  */
-async function animalIdsOf(key) {
-  const { animals } = await submissions.getSubmission(key)
+export async function getAnimal({ direction, ...key }) {
+  const { data } = await submissionsFor(direction).getAnimal(key)
 
-  return animals.map(({ animalId }) => animalId)
+  return fromDataItems(key.animalId, data)
 }
 
 /**
  * @param {ReportKey} key
- * @returns {Promise<HeldAnimal[]>} the report's animals, in order
+ * @returns {Promise<HeldAnimal[]>} the report's animals, in the BE4FE's
+ *   order
  * @throws {Boom.Boom} not found, for a report the BE4FE does not hold under
- *   the holding
+ *   the holding in the direction
  */
-export async function getAnimals(key) {
-  const ids = await animalIdsOf(key)
+export async function getAnimals({ direction, ...key }) {
+  const submissions = submissionsFor(direction)
+  const { animals } = await submissions.getSubmission(key)
 
   // Reads may overlap; only writes must not
   return Promise.all(
-    ids.map(async (animalId) => {
+    animals.map(async ({ animalId }) => {
       const { data } = await submissions.getAnimal({ ...key, animalId })
 
       return fromDataItems(animalId, data)
@@ -114,48 +116,46 @@ export async function getAnimals(key) {
 }
 
 /**
- * Makes the report's animals exactly these, in this order. The BE4FE lists
- * an animal where it was first saved, so the animals from the first one out
- * of place on are taken out and saved again in order.
- * @param {ReportKey & { animals: DraftMovement[] }} rows
- * @returns {Promise<void>}
+ * Saves the animal under its ear tag. An animal saved before under another
+ * ear tag is taken out from under the old one, so a changed ear tag moves
+ * the animal rather than adding another.
+ * @param {ReportKey & { animalId?: string, animal: DraftMovement }} save -
+ *   animalId is the id the animal was saved under before, if it was
+ * @returns {Promise<{ animalId: string }>} the id it is saved under now
  * @throws {Boom.Boom} not found, for a report the BE4FE does not hold under
- *   the holding
+ *   the holding in the direction
  */
-export async function replaceAnimals({ animals, ...key }) {
-  const held = await animalIdsOf(key)
-  const wanted = animals.map((animal) => ({
-    ...animal,
-    animalId: plainEarTag(animal.earTagNumber)
-  }))
-  const firstOutOfPlace = wanted.findIndex(
-    ({ animalId }, index) => held[index] !== animalId
-  )
-  const inPlace = firstOutOfPlace === -1 ? wanted.length : firstOutOfPlace
+export async function saveAnimal({
+  cph,
+  direction,
+  submissionId,
+  animalId,
+  animal
+}) {
+  const savedId = plainEarTag(animal.earTagNumber)
 
-  // One write after another: the BE4FE turns away a write to a submission
-  // that overlaps another
-  for (const animalId of held.slice(inPlace)) {
-    await submissions.removeAnimal({ ...key, animalId })
-  }
+  await submissionsFor(direction).saveAnimal({
+    cph,
+    submissionId,
+    animalId: savedId,
+    previousAnimalId: animalId && plainEarTag(animalId),
+    status: COMPLETE_STATUS,
+    data: toDataItems(animal)
+  })
 
-  for (const animal of wanted) {
-    await submissions.saveAnimal({
-      ...key,
-      animalId: animal.animalId,
-      status: COMPLETE_STATUS,
-      data: toDataItems(animal)
-    })
-  }
+  return { animalId: savedId }
 }
 
 /**
  * Takes the animal out of the report; one it does not have is no error.
- * @param {ReportKey & { animalId: string }} animal
+ * @param {AnimalKey} animal
  * @returns {Promise<void>}
  * @throws {Boom.Boom} not found, for a report the BE4FE does not hold under
- *   the holding
+ *   the holding in the direction
  */
-export async function removeAnimal({ animalId, ...key }) {
-  await submissions.removeAnimal({ ...key, animalId: plainEarTag(animalId) })
+export async function removeAnimal({ direction, animalId, ...key }) {
+  await submissionsFor(direction).removeAnimal({
+    ...key,
+    animalId: plainEarTag(animalId)
+  })
 }

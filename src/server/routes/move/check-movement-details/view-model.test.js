@@ -1,232 +1,193 @@
 import { buildViewModel } from './view-model.js'
 
-const params = { cph: '22/001/0001', submissionId: '7ZK-M3Q-A9D' }
-const REPORT_PATH = '/holdings/22/001/0001/cattle/move/7ZK-M3Q-A9D'
+const MOVE_PATH = '/holdings/22/001/0001/cattle/move'
+const ANIMAL = {
+  animalId: 'UK200000000001',
+  earTagNumber: 'UK200000000001',
+  movementDate: '26/11/2026'
+}
 const HOLDING_CATTLE = [
   {
     earTagNumber: 'UK200000000001',
     dateOfBirth: '2023-02-01',
     sex: 'Male',
     breed: 'Aberdeen Angus'
-  },
-  {
-    earTagNumber: 'UK200000000002',
-    dateOfBirth: '2023-02-08',
-    sex: 'Male',
-    breed: 'Hereford'
   }
 ]
-const FIRST = {
-  animalId: 'UK200000000001',
-  earTagNumber: 'uk 200000 000001',
-  movementDate: '26/11/2026'
-}
-const SECOND = {
-  animalId: 'UK200000000002',
-  earTagNumber: 'UK200000000002',
-  movementDate: '1/11/2026'
+
+/**
+ * @param {object} [options]
+ * @param {string} [options.direction]
+ * @param {string} [options.returnTo] - the return word in the query
+ * @returns {object} a request for the animal's check page
+ */
+function request({ direction = 'off', returnTo } = {}) {
+  return {
+    params: {
+      cph: '22/001/0001',
+      direction,
+      submissionId: '7ZK-M3Q-A9D',
+      animalId: 'UK200000000001'
+    },
+    query: returnTo ? { return: returnTo } : {}
+  }
 }
 
 /**
- * @param {object} card
- * @returns {[string, string][]} the card's rows as key and value
+ * @param {object} [options] - for request()
+ * @param {object} [extra] - what else to pass buildViewModel()
+ * @returns {object} the view model
  */
-function rowsOf(card) {
-  return card.rows.map(({ key, value }) => [key.text, value.text])
+function build(options, extra = {}) {
+  return buildViewModel({
+    request: request(options),
+    animal: ANIMAL,
+    holdingCattle: HOLDING_CATTLE,
+    ...extra
+  })
+}
+
+/**
+ * @param {object} model
+ * @returns {string[][]} each row's key and value
+ */
+function rowTexts(model) {
+  return model.rows.map((row) => [row.key.text, row.value.text])
 }
 
 describe('check movement details view model', () => {
-  test('off movement card shows ear tag, date of birth, sex, breed and Off movement date', () => {
+  test.each([
+    ['off', 'Check off-movement details', 'Off-movement date'],
+    ['on', 'Check on-movement details', 'On-movement date']
+  ])(
+    'names the %s direction in the title and the date key',
+    (direction, title, dateKey) => {
+      // Act
+      const model = build({ direction }, { holdingCattle: [] })
+
+      // Assert
+      expect(model.pageTitle).toBe(title)
+      expect(model.heading).toBe('Check details')
+      expect(model.rows[0].key.text).toBe(dateKey)
+    }
+  )
+
+  test('plays an off movement animal on the holding back with its herd record, date first', () => {
     // Act
-    const result = buildViewModel({
-      request: { params },
-      movementType: 'off',
-      animals: [FIRST],
-      holdingCattle: HOLDING_CATTLE
-    })
+    const model = build()
 
     // Assert
-    expect(result.pageTitle).toBe('Check movement details')
-    expect(result.heading).toBe('Check movement details')
-    expect(result.cards).toHaveLength(1)
-    expect(result.cards[0].title).toBe('Animal 1')
-    expect(rowsOf(result.cards[0])).toEqual([
+    expect(rowTexts(model)).toEqual([
+      ['Off-movement date', '26 November 2026'],
       ['Ear tag number', 'UK 200000 000001'],
       ['Date of birth', '1 February 2023'],
       ['Sex', 'Male'],
-      ['Breed', 'Aberdeen Angus'],
-      ['Off movement date', '26 November 2026']
+      ['Breed', 'Aberdeen Angus']
     ])
+    expect(model.rows.slice(2).every((row) => !row.actions)).toBe(true)
   })
 
-  test('on movement card shows ear tag and On movement date only', () => {
+  test('leaves an unknown date of birth blank', () => {
     // Act
-    const result = buildViewModel({
-      request: { params },
-      movementType: 'on',
-      animals: [
-        {
-          animalId: 'UK400000000001',
-          earTagNumber: 'UK400000000001',
-          movementDate: '1/11/2026'
-        }
-      ],
-      holdingCattle: []
-    })
+    const model = build(
+      {},
+      { holdingCattle: [{ earTagNumber: 'UK200000000001' }] }
+    )
 
     // Assert
-    expect(rowsOf(result.cards[0])).toEqual([
-      ['Ear tag number', 'UK 400000 000001'],
-      ['On movement date', '1 November 2026']
-    ])
-    expect(result.movementTypeRows[0].value.text).toBe('On movement')
-  })
-
-  test('an off movement animal the BE4FE knows little of shows blank date of birth, sex and breed', () => {
-    // Act
-    const result = buildViewModel({
-      request: { params },
-      movementType: 'off',
-      animals: [FIRST],
-      holdingCattle: [{ earTagNumber: 'UK200000000001' }]
-    })
-
-    // Assert
-    expect(rowsOf(result.cards[0])).toEqual([
-      ['Ear tag number', 'UK 200000 000001'],
+    expect(rowTexts(model).slice(2)).toEqual([
       ['Date of birth', ''],
       ['Sex', ''],
-      ['Breed', ''],
-      ['Off movement date', '26 November 2026']
+      ['Breed', '']
     ])
   })
 
-  test('an off movement animal no longer on the holding shows ear tag and date only', () => {
+  test('plays an off movement animal not on the holding back with its date and ear tag only', () => {
     // Act
-    const result = buildViewModel({
-      request: { params },
-      movementType: 'off',
-      animals: [FIRST],
-      holdingCattle: [HOLDING_CATTLE[1]]
-    })
+    const model = build({}, { holdingCattle: [] })
 
     // Assert
-    expect(rowsOf(result.cards[0])).toEqual([
-      ['Ear tag number', 'UK 200000 000001'],
-      ['Off movement date', '26 November 2026']
+    expect(rowTexts(model)).toEqual([
+      ['Off-movement date', '26 November 2026'],
+      ['Ear tag number', 'UK 200000 000001']
     ])
   })
 
-  test('one animal has Change and no Remove', () => {
+  test('plays an on movement animal back with its date and ear tag only', () => {
     // Act
-    const result = buildViewModel({
-      request: { params },
-      movementType: 'off',
-      animals: [FIRST],
-      holdingCattle: HOLDING_CATTLE
-    })
+    const model = build({ direction: 'on' })
 
     // Assert
-    expect(result.cards[0]).toMatchObject({
-      name: 'animal 1',
-      changeHref: `${REPORT_PATH}/movement-details?return=check#earTagNumber-1`
-    })
-    expect(result.cards[0].removeValue).toBeUndefined()
-  })
-
-  test('two animals each have Change and Remove naming the animal', () => {
-    // Act
-    const result = buildViewModel({
-      request: { params },
-      movementType: 'off',
-      animals: [FIRST, SECOND],
-      holdingCattle: HOLDING_CATTLE
-    })
-
-    // Assert
-    expect(result.cards).toMatchObject([
-      {
-        title: 'Animal 1',
-        name: 'animal 1',
-        changeHref: `${REPORT_PATH}/movement-details?return=check#earTagNumber-1`,
-        removeValue: 'UK200000000001'
-      },
-      {
-        title: 'Animal 2',
-        name: 'animal 2',
-        changeHref: `${REPORT_PATH}/movement-details?return=check#earTagNumber-2`,
-        removeValue: 'UK200000000002'
-      }
-    ])
-    expect(result.formAction).toBe(`${REPORT_PATH}/check-movement-details`)
-  })
-
-  test('gives each card an id and Remove the card before it, or the first', () => {
-    // Arrange
-    const third = { ...SECOND, animalId: 'UK200000000003' }
-
-    // Act
-    const result = buildViewModel({
-      request: { params },
-      movementType: 'off',
-      animals: [FIRST, SECOND, third],
-      holdingCattle: HOLDING_CATTLE
-    })
-
-    // Assert
-    expect(result.cards).toMatchObject([
-      {
-        id: 'animal-1',
-        removeAction: `${REPORT_PATH}/check-movement-details#animal-1`
-      },
-      {
-        id: 'animal-2',
-        removeAction: `${REPORT_PATH}/check-movement-details#animal-1`
-      },
-      {
-        id: 'animal-3',
-        removeAction: `${REPORT_PATH}/check-movement-details#animal-2`
-      }
+    expect(rowTexts(model)).toEqual([
+      ['On-movement date', '26 November 2026'],
+      ['Ear tag number', 'UK 200000 000001']
     ])
   })
 
-  test('Change movement type links to movement-type?return=check', () => {
-    // Act
-    const result = buildViewModel({
-      request: { params },
-      movementType: 'off',
-      animals: [FIRST],
-      holdingCattle: HOLDING_CATTLE
-    })
+  test.each([
+    ['off', 'off-movement date'],
+    ['on', 'on-movement date']
+  ])(
+    'links Change on a %s movement to each field of Movement details',
+    (direction, dateHiddenText) => {
+      // Act
+      const model = build({ direction })
 
-    // Assert
-    expect(result.movementTypeRows).toEqual([
-      {
-        key: { text: 'Movement type' },
-        value: { text: 'Off movement' },
-        actions: {
-          items: [
-            {
-              href: `${REPORT_PATH}/movement-type?return=check`,
-              text: 'Change',
-              visuallyHiddenText: 'movement type'
-            }
-          ]
+      // Assert
+      const animalPath = `${MOVE_PATH}/${direction}/7ZK-M3Q-A9D/animals/UK200000000001/movement-details`
+      expect(model.rows[0].actions.items).toEqual([
+        {
+          href: `${animalPath}?return=check#movementDate`,
+          text: 'Change',
+          visuallyHiddenText: dateHiddenText
         }
-      }
-    ])
-  })
+      ])
+      expect(model.rows[1].actions.items).toEqual([
+        {
+          href: `${animalPath}?return=check#earTagNumber`,
+          text: 'Change',
+          visuallyHiddenText: 'ear tag number'
+        }
+      ])
+    }
+  )
 
-  test('backs to movement-details', () => {
+  test('keeps the way back to the summary on Change when opened from it', () => {
     // Act
-    const result = buildViewModel({
-      request: { params },
-      movementType: 'off',
-      animals: [FIRST],
-      holdingCattle: HOLDING_CATTLE
-    })
+    const model = build({ returnTo: 'summary' })
 
     // Assert
-    expect(result.backLinkHref).toBe(`${REPORT_PATH}/movement-details`)
+    expect(model.rows[0].actions.items[0].href).toBe(
+      `${MOVE_PATH}/off/7ZK-M3Q-A9D/animals/UK200000000001/movement-details?return=summary-check#movementDate`
+    )
+    expect(model.rows[1].actions.items[0].href).toBe(
+      `${MOVE_PATH}/off/7ZK-M3Q-A9D/animals/UK200000000001/movement-details?return=summary-check#earTagNumber`
+    )
+  })
+
+  test('goes back to Movement details and posts to itself', () => {
+    // Act
+    const model = build()
+
+    // Assert
+    expect(model.backLinkHref).toBe(
+      `${MOVE_PATH}/off/7ZK-M3Q-A9D/animals/UK200000000001/movement-details`
+    )
+    expect(model.formAction).toBe(
+      `${MOVE_PATH}/off/7ZK-M3Q-A9D/animals/UK200000000001/check-movement-details`
+    )
+  })
+
+  test('goes back to the summary, and posts keeping the way there, when opened from it', () => {
+    // Act
+    const model = build({ returnTo: 'summary' })
+
+    // Assert
+    expect(model.backLinkHref).toBe(
+      `${MOVE_PATH}/off/7ZK-M3Q-A9D/movement-summary`
+    )
+    expect(model.formAction).toBe(
+      `${MOVE_PATH}/off/7ZK-M3Q-A9D/animals/UK200000000001/check-movement-details?return=summary`
+    )
   })
 })

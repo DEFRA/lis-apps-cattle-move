@@ -1,5 +1,5 @@
 import * as submissionClient from '#server/services/be4fe/submission.js'
-import { MOVEMENT_TYPE_PAGE, reportPagePath } from '../paths.js'
+import { MOVEMENT_DETAILS_PAGE, reportPagePath } from '../paths.js'
 import { reportOf } from '../report-key.js'
 import { buildViewModel } from './view-model.js'
 
@@ -10,9 +10,9 @@ const TEMPLATE = 'move/confirmation/index'
 export const confirmationController = {
   /**
    * Confirms a sent report, at its address for as long as it is held (Q31).
-   * A report not yet sent has nothing to confirm and goes to "Select movement
-   * type", as every page opened without the data it needs (Q4, Q47); an id
-   * the holding does not have is not found (Q41).
+   * A report not yet sent has nothing to confirm and goes to Movement
+   * details, as every page opened without the data it needs (Q4, RQ3); an
+   * id the holding does not have in that direction is not found.
    *
    * @param {Request} request - the Hapi request
    * @param {ResponseToolkit} h - the Hapi response toolkit
@@ -24,8 +24,7 @@ export const confirmationController = {
     )
 
     if (status !== submissionClient.SUBMITTED_STATUS) {
-      const { cph, submissionId } = request.params
-      return h.redirect(reportPagePath(cph, submissionId, MOVEMENT_TYPE_PAGE))
+      return h.redirect(reportPagePath(request.params, MOVEMENT_DETAILS_PAGE))
     }
 
     return h.view(

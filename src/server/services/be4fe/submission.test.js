@@ -1,15 +1,20 @@
-import { be4fe, submissions } from './client.js'
-import {
-  getSubmission,
-  saveMovementType,
-  startReport,
-  submitReport
-} from './submission.js'
+import Boom from '@hapi/boom'
 
-vi.mock('./client.js', async (importOriginal) => ({
-  ...(await importOriginal()),
-  be4fe: { get: vi.fn(), post: vi.fn() },
-  submissions: { startSubmission: vi.fn(), submit: vi.fn() }
+import { submissionsFor } from './client.js'
+import { getSubmission, startReport, submitReport } from './submission.js'
+
+const clients = vi.hoisted(() => {
+  const client = () => ({
+    startSubmission: vi.fn(),
+    getSubmission: vi.fn(),
+    submit: vi.fn()
+  })
+
+  return { off: client(), on: client() }
+})
+
+vi.mock('./client.js', () => ({
+  submissionsFor: vi.fn((direction) => clients[direction])
 }))
 
 const key = { cph: '22/001/0001', submissionId: 'ABC-DEF-GHJ' }
@@ -19,103 +24,78 @@ describe('BE4FE movement report', () => {
     vi.clearAllMocks()
   })
 
-  test('startReport gives the id of the report the BE4FE starts or continues', async () => {
-    // Arrange
-    vi.mocked(submissions.startSubmission).mockResolvedValue({
-      submissionId: 'ABC-DEF-GHJ',
-      status: 'DRAFT',
-      animals: [{ animalId: 'UK200000000001', status: 'COMPLETE' }]
-    })
-
-    // Act
-    const report = await startReport({ cph: '22/001/0001' })
-
-    // Assert
-    expect(vi.mocked(submissions.startSubmission)).toHaveBeenCalledWith({
-      cph: '22/001/0001'
-    })
-    expect(report).toEqual({ submissionId: 'ABC-DEF-GHJ' })
-  })
-
-  test('getSubmission reads the report with its movement type and animals in order', async () => {
-    // Arrange
-    vi.mocked(be4fe.get).mockResolvedValue({
-      payload: {
-        'submission-id': 'ABC-DEF-GHJ',
+  test.each(['off', 'on'])(
+    'startReport gives the id and animals of the %s-movement report the BE4FE starts or continues',
+    async (direction) => {
+      // Arrange
+      clients[direction].startSubmission.mockResolvedValue({
+        submissionId: 'ABC-DEF-GHJ',
         status: 'DRAFT',
-        properties: [{ key: 'movementType', value: 'on', type: 'STRING' }],
-        animals: [
-          { 'animal-id': 'UK200000000002', status: 'COMPLETE' },
-          { 'animal-id': 'UK200000000001', status: 'COMPLETE' }
-        ]
-      }
-    })
+        createdDate: '2026-12-23T10:00:00Z',
+        animals: [{ animalId: 'UK200000000001', status: 'COMPLETE' }]
+      })
 
-    // Act
-    const report = await getSubmission(key)
-
-    // Assert
-    expect(vi.mocked(be4fe.get)).toHaveBeenCalledWith(
-      'submission/22/001/0001/ABC-DEF-GHJ'
-    )
-    expect(report).toEqual({
-      submissionId: 'ABC-DEF-GHJ',
-      status: 'DRAFT',
-      movementType: 'on',
-      animals: [{ animalId: 'UK200000000002' }, { animalId: 'UK200000000001' }]
-    })
-  })
-
-  test('getSubmission gives no movement type before one is chosen', async () => {
-    // Arrange
-    vi.mocked(be4fe.get).mockResolvedValue({
-      payload: { 'submission-id': 'ABC-DEF-GHJ', status: 'DRAFT' }
-    })
-
-    // Act
-    const report = await getSubmission(key)
-
-    // Assert
-    expect(report).toEqual({
-      submissionId: 'ABC-DEF-GHJ',
-      status: 'DRAFT',
-      animals: []
-    })
-  })
-
-  test.each(['', '.', '..', 'start'])(
-    'getSubmission is not found for the id %j, without asking the BE4FE',
-    async (submissionId) => {
       // Act
-      const call = getSubmission({ ...key, submissionId })
+      const report = await startReport({ cph: '22/001/0001', direction })
 
       // Assert
-      await expect(call).rejects.toMatchObject({
-        isBoom: true,
-        output: { statusCode: 404 }
+      expect(vi.mocked(submissionsFor)).toHaveBeenCalledWith(direction)
+      expect(clients[direction].startSubmission).toHaveBeenCalledWith({
+        cph: '22/001/0001'
       })
-      expect(vi.mocked(be4fe.get)).not.toHaveBeenCalled()
+      expect(report).toEqual({
+        submissionId: 'ABC-DEF-GHJ',
+        animals: [{ animalId: 'UK200000000001', status: 'COMPLETE' }]
+      })
     }
   )
 
-  test("saveMovementType saves it as the report's movementType property", async () => {
-    // Act
-    await saveMovementType({ ...key, movementType: 'off' })
-
-    // Assert
-    expect(vi.mocked(be4fe.post)).toHaveBeenCalledWith(
-      'submission/22/001/0001/ABC-DEF-GHJ/properties',
-      {
-        properties: [{ key: 'movementType', value: 'off', type: 'STRING' }]
+  test.each(['off', 'on'])(
+    'getSubmission reads the report from the %s client',
+    async (direction) => {
+      // Arrange
+      const held = {
+        submissionId: 'ABC-DEF-GHJ',
+        status: 'DRAFT',
+        createdDate: '2026-12-23T10:00:00Z',
+        animals: [
+          { animalId: 'UK200000000002', status: 'COMPLETE' },
+          { animalId: 'UK200000000001', status: 'COMPLETE' }
+        ]
       }
-    )
-  })
+      clients[direction].getSubmission.mockResolvedValue(held)
 
-  test('submitReport asks the BE4FE to send the report', async () => {
+      // Act
+      const report = await getSubmission({ ...key, direction })
+
+      // Assert
+      expect(clients[direction].getSubmission).toHaveBeenCalledWith(key)
+      expect(report).toBe(held)
+    }
+  )
+
+  test('getSubmission lets a not found from the BE4FE through', async () => {
+    // Arrange
+    clients.on.getSubmission.mockRejectedValue(Boom.notFound())
+
     // Act
-    await submitReport(key)
+    const call = getSubmission({ ...key, direction: 'on' })
 
     // Assert
-    expect(vi.mocked(submissions.submit)).toHaveBeenCalledWith(key)
+    await expect(call).rejects.toMatchObject({
+      isBoom: true,
+      output: { statusCode: 404 }
+    })
   })
+
+  test.each(['off', 'on'])(
+    'submitReport asks the %s client to send the report',
+    async (direction) => {
+      // Act
+      await submitReport({ ...key, direction })
+
+      // Assert
+      expect(clients[direction].submit).toHaveBeenCalledWith(key)
+    }
+  )
 })

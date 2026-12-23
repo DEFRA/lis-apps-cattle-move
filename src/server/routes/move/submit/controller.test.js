@@ -21,8 +21,12 @@ vi.mock('#server/services/be4fe/data.js', () => ({
   findRegisteredEarTags: vi.fn()
 }))
 
-const REPORT = { cph: '22/001/0001', submissionId: '7ZK-M3Q-A9D' }
-const REPORT_PATH = '/holdings/22/001/0001/cattle/move/7ZK-M3Q-A9D'
+const REPORT = {
+  cph: '22/001/0001',
+  direction: 'off',
+  submissionId: '7ZK-M3Q-A9D'
+}
+const REPORT_PATH = '/holdings/22/001/0001/cattle/move/off/7ZK-M3Q-A9D'
 const PAGE_URL = `${REPORT_PATH}/submit`
 const CSRF_TOKEN = 'csrf-token'
 const ANIMAL = {
@@ -73,7 +77,6 @@ function report(changes = {}) {
   return {
     ...REPORT,
     status: 'DRAFT',
-    movementType: 'off',
     animals: [{ animalId: 'UK200000000001' }],
     ...changes
   }
@@ -127,7 +130,7 @@ describe('submit page', () => {
     vi.resetAllMocks()
   })
 
-  test('GET shows the declaration and Accept and send', async () => {
+  test('GET shows the declaration and Accept and send, backing to the summary', async () => {
     // Arrange
     mocks.getSubmission.mockResolvedValue(report())
 
@@ -142,23 +145,11 @@ describe('submit page', () => {
     )
     expect(result).toContain('Accept and send')
     expect(result).toContain('data-prevent-double-click="true"')
-    expect(result).toContain(`href="${REPORT_PATH}/check-movement-details"`)
+    expect(result).toContain(`href="${REPORT_PATH}/movement-summary"`)
     expect(mocks.submitReport).not.toHaveBeenCalled()
   })
 
-  test('GET redirects to movement-type with no type', async () => {
-    // Arrange
-    mocks.getSubmission.mockResolvedValue(report({ movementType: undefined }))
-
-    // Act
-    const { statusCode, headers } = await get(server)
-
-    // Assert
-    expect(statusCode).toBe(302)
-    expect(headers.location).toBe(`${REPORT_PATH}/movement-type`)
-  })
-
-  test('GET redirects to movement-type with no animals', async () => {
+  test('GET redirects to movement-details with no animals', async () => {
     // Arrange
     mocks.getSubmission.mockResolvedValue(report({ animals: [] }))
 
@@ -167,7 +158,7 @@ describe('submit page', () => {
 
     // Assert
     expect(statusCode).toBe(302)
-    expect(headers.location).toBe(`${REPORT_PATH}/movement-type`)
+    expect(headers.location).toBe(`${REPORT_PATH}/movement-details`)
   })
 
   test('GET of a sent report redirects to its confirmation', async () => {
@@ -198,7 +189,7 @@ describe('submit page', () => {
     expect(mocks.submitReport).toHaveBeenCalledWith(REPORT)
   })
 
-  test('POST does not send and redirects to movement-details?return=check&recheck=1 when an animal no longer passes', async () => {
+  test('POST does not send and redirects to movement-summary?recheck=1 when an animal no longer passes', async () => {
     // Arrange: an off movement of an animal no longer on the holding
     mocks.getSubmission.mockResolvedValue(report())
     mocks.getAnimals.mockResolvedValue([ANIMAL])
@@ -209,9 +200,7 @@ describe('submit page', () => {
 
     // Assert
     expect(statusCode).toBe(302)
-    expect(headers.location).toBe(
-      `${REPORT_PATH}/movement-details?return=check&recheck=1`
-    )
+    expect(headers.location).toBe(`${REPORT_PATH}/movement-summary?recheck=1`)
     expect(mocks.getAnimals).toHaveBeenCalledWith(REPORT)
     expect(mocks.submitReport).not.toHaveBeenCalled()
   })

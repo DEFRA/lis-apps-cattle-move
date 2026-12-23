@@ -1,0 +1,126 @@
+{% extends 'layouts/page.njk' %}
+
+{% from "govuk/components/back-link/macro.njk" import govukBackLink %}
+{% from "govuk/components/table/macro.njk" import govukTable %}
+{% from "govuk/components/tag/macro.njk" import govukTag %}
+{% from "form/macro.njk" import lisForm with context %}
+{% from "scrollable-pane/macro.njk" import lisScrollablePane %}
+
+{% block beforeContent %}
+  {{ govukBackLink({
+    text: "Back",
+    href: backLinkHref
+  }) }}
+{% endblock %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      {% if errorList.length %}
+        {{ govukErrorSummary({
+          titleText: "There is a problem",
+          errorList: errorList
+        }) }}
+      {% endif %}
+
+      <h1 class="govuk-heading-l">{{ heading }}</h1>
+    </div>
+  </div>
+
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-full">
+      {% if animals.length %}
+        {% set actionsHead = { html: '<span class="govuk-visually-hidden">Actions</span>' } %}
+        {% if showHerdColumns %}
+          {% set head = [
+            { text: "Ear tag number" },
+            { text: "Sex" },
+            { text: "Breed" },
+            { text: "Movement date" },
+            { text: "Status" },
+            actionsHead
+          ] %}
+        {% else %}
+          {% set head = [
+            { text: "Ear tag number" },
+            { text: "Movement date" },
+            { text: "Status" },
+            actionsHead
+          ] %}
+        {% endif %}
+
+        {% set animalRows = [] %}
+        {% for animal in animals %}
+          {% set earTagHtml %}
+            <a class="govuk-link" id="{{ animal.id }}" href="{{ animal.href }}">{{ animal.earTagNumber }}</a>
+          {% endset %}
+          {# A fixed label, nothing stored (LREG-1117 RQ9) #}
+          {% set statusHtml %}
+            {{ govukTag({ text: "Ready to send", classes: "govuk-tag--green" }) }}
+          {% endset %}
+          {% set removeHtml %}
+            <a class="govuk-link" href="{{ animal.removeHref }}">Remove<span class="govuk-visually-hidden"> {{ animal.earTagNumber }}</span></a>
+          {% endset %}
+          {% if showHerdColumns %}
+            {% set row = [
+              { html: earTagHtml },
+              { text: animal.sex },
+              { text: animal.breed },
+              { text: animal.movementDate },
+              { html: statusHtml },
+              { html: removeHtml }
+            ] %}
+          {% else %}
+            {% set row = [
+              { html: earTagHtml },
+              { text: animal.movementDate },
+              { html: statusHtml },
+              { html: removeHtml }
+            ] %}
+          {% endif %}
+          {% set animalRows = (animalRows.push(row), animalRows) %}
+        {% endfor %}
+
+        {% call lisScrollablePane({ label: caption }) %}
+          {{ govukTable({
+            attributes: { id: "animals" },
+            caption: caption,
+            captionClasses: "govuk-visually-hidden",
+            head: head,
+            rows: animalRows
+          }) }}
+        {% endcall %}
+      {% else %}
+        <p class="govuk-body">No animals have been added.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      {% call lisForm({ action: formAction }) %}
+        {{ govukRadios({
+          classes: "govuk-radios--inline",
+          idPrefix: "addAnother",
+          name: "addAnother",
+          fieldset: {
+            legend: {
+              text: "Add more animals",
+              classes: "govuk-fieldset__legend--m"
+            }
+          },
+          errorMessage: fieldErrors.addAnother,
+          items: [
+            { value: "yes", text: "Yes", checked: values.addAnother == "yes" },
+            { value: "no", text: "No", checked: values.addAnother == "no" }
+          ]
+        }) }}
+
+        {{ govukButton({
+          text: "Continue",
+          preventDoubleClick: true
+        }) }}
+      {% endcall %}
+    </div>
+  </div>
+{% endblock %}

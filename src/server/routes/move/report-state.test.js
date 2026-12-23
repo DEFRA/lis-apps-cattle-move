@@ -3,7 +3,7 @@ import Boom from '@hapi/boom'
 import * as submissionClient from '#server/services/be4fe/submission.js'
 import {
   demandAnimals,
-  demandMovementType,
+  demandQueuedAnimal,
   demandUnsentReport
 } from './report-state.js'
 
@@ -16,8 +16,12 @@ const mocks = {
   getSubmission: vi.mocked(submissionClient.getSubmission)
 }
 
-const REPORT = { cph: '22/001/0001', submissionId: '7ZK-M3Q-A9D' }
-const REPORT_PATH = '/holdings/22/001/0001/cattle/move/7ZK-M3Q-A9D'
+const REPORT = {
+  cph: '22/001/0001',
+  direction: 'off',
+  submissionId: '7ZK-M3Q-A9D'
+}
+const REPORT_PATH = '/holdings/22/001/0001/cattle/move/off/7ZK-M3Q-A9D'
 
 /**
  * @returns {object} a response toolkit whose redirects record their takeover
@@ -83,51 +87,17 @@ describe('report-state', () => {
     })
   })
 
-  describe('demandMovementType', () => {
-    test('redirects to movement-type when no type is chosen', () => {
+  describe('demandAnimals', () => {
+    test('redirects to movement-details when the report has no animals', () => {
       // Arrange
       const h = toolkit()
       const request = { params: REPORT, pre: { report: { animals: [] } } }
 
       // Act
-      const result = demandMovementType(request, h)
-
-      // Assert
-      expect(h.redirect).toHaveBeenCalledWith(`${REPORT_PATH}/movement-type`)
-      expect(result).toBe('taken over')
-    })
-
-    test('continues when a type is chosen', () => {
-      // Arrange
-      const h = toolkit()
-      const request = {
-        params: REPORT,
-        pre: { report: { movementType: 'on', animals: [] } }
-      }
-
-      // Act
-      const result = demandMovementType(request, h)
-
-      // Assert
-      expect(result).toBe(h.continue)
-      expect(h.redirect).not.toHaveBeenCalled()
-    })
-  })
-
-  describe('demandAnimals', () => {
-    test('redirects to movement-type when the report has no animals', () => {
-      // Arrange
-      const h = toolkit()
-      const request = {
-        params: REPORT,
-        pre: { report: { movementType: 'on', animals: [] } }
-      }
-
-      // Act
       const result = demandAnimals(request, h)
 
       // Assert
-      expect(h.redirect).toHaveBeenCalledWith(`${REPORT_PATH}/movement-type`)
+      expect(h.redirect).toHaveBeenCalledWith(`${REPORT_PATH}/movement-details`)
       expect(result).toBe('taken over')
     })
 
@@ -137,10 +107,7 @@ describe('report-state', () => {
       const request = {
         params: REPORT,
         pre: {
-          report: {
-            movementType: 'on',
-            animals: [{ animalId: 'UK400000000001' }]
-          }
+          report: { animals: [{ animalId: 'UK400000000001' }] }
         }
       }
 
@@ -151,5 +118,46 @@ describe('report-state', () => {
       expect(result).toBe(h.continue)
       expect(h.redirect).not.toHaveBeenCalled()
     })
+  })
+
+  describe('demandQueuedAnimal', () => {
+    test.each([
+      ['an animal the report does not hold', [{ animalId: 'UK200000000002' }]],
+      ['a report with no animals', []],
+      ['a report with no animals list', undefined]
+    ])('redirects to movement-summary for %s', (_description, animals) => {
+      // Arrange
+      const h = toolkit()
+      const request = {
+        params: { ...REPORT, animalId: 'UK200000000001' },
+        pre: { report: { animals } }
+      }
+
+      // Act
+      const result = demandQueuedAnimal(request, h)
+
+      // Assert
+      expect(h.redirect).toHaveBeenCalledWith(`${REPORT_PATH}/movement-summary`)
+      expect(result).toBe('taken over')
+    })
+
+    test.each([['UK200000000001'], ['uk200000000001']])(
+      'continues when the report holds the animal %s',
+      (animalId) => {
+        // Arrange
+        const h = toolkit()
+        const request = {
+          params: { ...REPORT, animalId },
+          pre: { report: { animals: [{ animalId: 'UK200000000001' }] } }
+        }
+
+        // Act
+        const result = demandQueuedAnimal(request, h)
+
+        // Assert
+        expect(result).toBe(h.continue)
+        expect(h.redirect).not.toHaveBeenCalled()
+      }
+    )
   })
 })

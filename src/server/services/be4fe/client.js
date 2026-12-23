@@ -9,6 +9,12 @@ import Boom from '@hapi/boom'
 import { createSubmissionClient } from '@defra/lis-hubs-infra-core'
 
 import { config } from '#config/config.js'
+import {
+  OFF_MOVEMENT,
+  ON_MOVEMENT
+} from '#server/journeys/movement/direction.js'
+
+/** @import { Direction } from '#server/journeys/movement/direction.js' */
 
 // The compose stack publishes the BE4FE on this port (lis-dev
 // .tools/compose/cattle-move.yml), so a sideloaded app reaches it there.
@@ -22,21 +28,58 @@ const NOT_FOUND = 404
  */
 
 /**
+ * @typedef {object} MovementKey - a holding's movements in one direction
+ * @property {string} cph - the holding, as 12/345/6789
+ * @property {Direction} direction
+ */
+
+/**
  * @typedef {object} ReportKey - one of a holding's movement reports
  * @property {string} cph - the holding, as 12/345/6789
+ * @property {Direction} direction
  * @property {string} submissionId
+ */
+
+/**
+ * @typedef {object} AnimalKey - an animal of a movement report
+ * @property {string} cph - the holding, as 12/345/6789
+ * @property {Direction} direction
+ * @property {string} submissionId
+ * @property {string} animalId
  */
 
 // The BE4FE's endpoints, through the service client: name resolution,
 // API key, timeout and circuit breaker
-export const submissions = createSubmissionClient({
+const options = {
   environment: config.get('environment'),
   serviceName: 'lis-be4fe-cattle-move',
   port: localPort,
   apiKey: config.get('cattleMoveApi.apiKey'),
   timeout: config.get('cattleMoveApi.timeout'),
   circuitBreaker: config.get('cattleMoveApi.circuitBreaker')
-})
+}
+
+// The BE4FE serves each direction's submissions under its own path prefix
+const clients = {
+  [OFF_MOVEMENT]: createSubmissionClient({
+    ...options,
+    pathPrefix: OFF_MOVEMENT
+  }),
+  [ON_MOVEMENT]: createSubmissionClient({ ...options, pathPrefix: ON_MOVEMENT })
+}
+
+/**
+ * @param {string} direction
+ * @returns {ReturnType<typeof createSubmissionClient>} the client of the direction's submissions
+ * @throws {Boom.Boom} not found, for a direction that is not off or on
+ */
+export function submissionsFor(direction) {
+  if (!Object.hasOwn(clients, direction)) {
+    throw Boom.notFound()
+  }
+
+  return clients[direction]
+}
 
 /**
  * A page about something the BE4FE does not hold is a page that does not
@@ -64,13 +107,16 @@ export const be4fe = {
    * @param {string} path
    * @returns {Promise<{ payload: any }>} the BE4FE's answer
    */
-  get: (path) => notFoundAsBoom(submissions.get(path)),
+  // The data endpoints are not under a direction, and the plain verbs are
+  // never prefixed, so either client reaches them
+  get: (path) => notFoundAsBoom(clients[OFF_MOVEMENT].get(path)),
   /**
    * @param {string} path
    * @param {object} payload - sent as JSON
    * @returns {Promise<{ payload: any }>} the BE4FE's answer
    */
-  post: (path, payload) => notFoundAsBoom(submissions.post(path, { payload }))
+  post: (path, payload) =>
+    notFoundAsBoom(clients[OFF_MOVEMENT].post(path, { payload }))
 }
 
 /**
@@ -87,33 +133,4 @@ function encodeCph(cph) {
  */
 export function holdingDataPath(cph) {
   return `data/${encodeCph(cph)}`
-}
-
-/**
- * @param {ReportKey} key
- * @returns {string} the path of the report, as the BE4FE's submission
- *   endpoints serve it
- * @throws {Boom.Boom} not found, for an id no report can have
- */
-export function reportPath({ cph, submissionId }) {
-  // An id a URL would resolve away would reach another path; start is the
-  // segment that starts a report
-  if (
-    typeof submissionId !== 'string' ||
-    ['', '.', '..', 'start'].includes(submissionId)
-  ) {
-    throw Boom.notFound()
-  }
-
-  return `submission/${encodeCph(cph)}/${encodeURIComponent(submissionId)}`
-}
-
-/**
- * @param {ReportKey} key
- * @returns {string} the path of the report's own properties, which the
- *   shared submission client does not reach
- * @throws {Boom.Boom} not found, for an id no report can have
- */
-export function reportPropertiesPath(key) {
-  return `${reportPath(key)}/properties`
 }
