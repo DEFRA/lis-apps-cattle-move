@@ -308,6 +308,27 @@ describe('movement details page', () => {
     )
   })
 
+  test('POST valid for a new animal the report already holds updates that animal', async () => {
+    // Arrange
+    mocks.getSubmission.mockResolvedValue(unsentReport(['UK200000000001']))
+    mocks.saveAnimal.mockResolvedValue({ animalId: 'UK200000000001' })
+
+    // Act
+    const { statusCode, headers } = await post(server, NEW_URL, VALID)
+
+    // Assert
+    expect(statusCode).toBe(302)
+    expect(mocks.saveAnimal).toHaveBeenCalledOnce()
+    expect(mocks.saveAnimal).toHaveBeenCalledWith({
+      ...REPORT,
+      animalId: 'UK200000000001',
+      animal: { earTagNumber: 'UK200000000001', movementDate: '1/11/2026' }
+    })
+    expect(headers.location).toBe(
+      `${REPORT_PATH}/animals/UK200000000001/check-movement-details`
+    )
+  })
+
   test('POST valid for a saved animal with a changed ear tag moves it to the new id', async () => {
     // Arrange
     mocks.getSubmission.mockResolvedValue(unsentReport(['UK200000000001']))

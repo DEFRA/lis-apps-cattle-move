@@ -39,15 +39,20 @@ async function registeredEarTagsFor(direction, earTagNumbers) {
 /**
  * @param {Request} request - a request for a page of an unsent report,
  *   after demandUnsentReport
+ * @param {string} [animalId] - the id the animal is saved under, when it is
+ *   not the animal in the path
  * @returns {string[]} the ids of the animals already in the movement, less
  *   the animal of the page, so it is not its own duplicate
  */
-export function queuedEarTagsOf(request) {
-  const ownId = plainEarTag(request.params.animalId ?? '')
+export function queuedEarTagsOf(
+  request,
+  animalId = request.params.animalId ?? ''
+) {
+  const ownId = plainEarTag(animalId)
 
   return request.pre.report.animals
-    .map(({ animalId }) => animalId)
-    .filter((animalId) => plainEarTag(animalId) !== ownId)
+    .map((animal) => animal.animalId)
+    .filter((queuedId) => plainEarTag(queuedId) !== ownId)
 }
 
 /**
@@ -56,11 +61,13 @@ export function queuedEarTagsOf(request) {
  * let through, so the route's error context names what is unavailable.
  * @param {Request} request - a request for Movement details
  * @param {MovementDetails} answers - trimmed
+ * @param {string} [animalId] - the id the animal is saved under, when it is
+ *   not the animal in the path
  * @returns {Promise<{ errors: FieldError[], holdingCattle: HoldingAnimal[] }>}
  *   the animal's errors, none when it can be saved, and the holding's
  *   cattle, which the page suggests for an off movement
  */
-export async function judgeAnimal(request, answers) {
+export async function judgeAnimal(request, answers, animalId) {
   const { cph, direction } = request.params
   const [holdingCattle, registeredEarTags] = await Promise.all([
     dataClient.getHoldingCattle({ cph }),
@@ -70,7 +77,7 @@ export async function judgeAnimal(request, answers) {
     direction,
     holdingCattle,
     registeredEarTags,
-    queuedEarTags: queuedEarTagsOf(request)
+    queuedEarTags: queuedEarTagsOf(request, animalId)
   })
 
   return { errors, holdingCattle }

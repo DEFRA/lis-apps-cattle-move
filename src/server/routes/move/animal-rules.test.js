@@ -143,6 +143,21 @@ describe('judgeAnimal', () => {
     expect(result.errors).toEqual([])
   })
 
+  test('does not count an animal named apart from the path as its own duplicate', async () => {
+    // Arrange
+    mocks.getHoldingCattle.mockResolvedValue(HOLDING_CATTLE)
+
+    // Act
+    const result = await judgeAnimal(
+      request({ queued: ['UK200000000001', 'UK200000000002'] }),
+      { earTagNumber: 'UK200000000001', movementDate: TODAY },
+      'UK200000000001'
+    )
+
+    // Assert
+    expect(result.errors).toEqual([])
+  })
+
   test('lets a failed lookup through', async () => {
     // Arrange
     mocks.getHoldingCattle.mockResolvedValue(HOLDING_CATTLE)

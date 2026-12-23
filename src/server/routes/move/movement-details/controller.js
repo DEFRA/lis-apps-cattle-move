@@ -40,6 +40,21 @@ async function showPage(request, h, values, judged) {
   )
 }
 
+/**
+ * @param {Request} request - a request for a new animal, after
+ *   demandUnsentReport
+ * @param {MovementDetails} values
+ * @returns {string | undefined} the id the report already holds the ear tag
+ *   under, if it does
+ */
+function savedIdOf(request, values) {
+  const earTag = plainEarTag(values.earTagNumber)
+
+  return request.pre.report.animals.find(
+    (animal) => plainEarTag(animal.animalId) === earTag
+  )?.animalId
+}
+
 export const movementDetailsController = {
   /**
    * Shows one animal: blank for a new one, as saved for one in the report.
@@ -72,7 +87,9 @@ export const movementDetailsSubmitController = {
   /**
    * Saves the animal to the report on a valid Continue, as the death and
    * birth journeys do (LREG-1117 DQ7(c)); a changed ear tag moves the
-   * animal to its new id.
+   * animal to its new id. An ear tag entered as a new animal that the
+   * report already holds updates that animal, so the browser's Back from
+   * its check page and Continue again is no duplicate (LREG-1119 BQ1).
    *
    * @param {Request} request - the Hapi request
    * @param {ResponseToolkit} h - the Hapi response toolkit
@@ -83,7 +100,8 @@ export const movementDetailsSubmitController = {
       earTagNumber: request.payload.earTagNumber.trim(),
       movementDate: request.payload.movementDate.trim()
     }
-    const judged = await judgeAnimal(request, values)
+    const animalId = request.params.animalId ?? savedIdOf(request, values)
+    const judged = await judgeAnimal(request, values, animalId)
 
     if (judged.errors.length) {
       const page = await showPage(request, h, values, judged)
@@ -93,7 +111,7 @@ export const movementDetailsSubmitController = {
 
     const saved = await animalClient.saveAnimal({
       ...reportOf(request),
-      animalId: request.params.animalId,
+      animalId,
       animal: {
         earTagNumber: plainEarTag(values.earTagNumber),
         movementDate: values.movementDate
