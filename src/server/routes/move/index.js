@@ -2,26 +2,26 @@ import Boom from '@hapi/boom'
 import Joi from 'joi'
 import { withErrorContext } from '@defra/lis-infra-ui-services/errors'
 
+import { DIRECTIONS } from '#server/journeys/movement/direction.js'
 import {
+  ANIMAL_ROUTE,
+  CHECK_PAGE,
   CONFIRMATION_PAGE,
   MOVE_ROUTE,
   MOVEMENT_DETAILS_PAGE,
-  MOVEMENT_TYPE_PAGE,
-  SUBMIT_PAGE
+  REMOVE_PAGE,
+  REPORT_ROUTE,
+  SUBMIT_PAGE,
+  SUMMARY_PAGE
 } from './paths.js'
-import { CHECK_PAGE } from './check-return.js'
 import { echoed } from './form-limits.js'
 import { demandMoveAccess } from './holding-access.js'
 import {
   demandAnimals,
-  demandMovementType,
+  demandQueuedAnimal,
   demandUnsentReport
 } from './report-state.js'
 import { startReportController } from './start/controller.js'
-import {
-  movementTypeController,
-  movementTypeSubmitController
-} from './movement-type/controller.js'
 import {
   movementDetailsController,
   movementDetailsSubmitController
@@ -30,6 +30,14 @@ import {
   checkMovementDetailsController,
   checkMovementDetailsSubmitController
 } from './check-movement-details/controller.js'
+import {
+  movementSummaryController,
+  movementSummarySubmitController
+} from './movement-summary/controller.js'
+import {
+  removeAnimalController,
+  removeAnimalSubmitController
+} from './remove-animal/controller.js'
 import {
   submitPageController,
   submitPageSubmitController
@@ -50,6 +58,16 @@ const submissionId = Joi.string()
   )
   .required()
 
+const direction = Joi.string()
+  .valid(...DIRECTIONS)
+  .required()
+
+// An animal of a report is saved under its ear tag, in capitals with no
+// spaces
+const animalId = Joi.string()
+  .pattern(/^[0-9A-Z]{1,20}$/i)
+  .required()
+
 /**
  * A malformed path parameter is a page that does not exist; a malformed
  * form post (a field sent twice) is a bad request.
@@ -67,40 +85,19 @@ function failValidation(_request, _h, error) {
 }
 
 const holdingParams = {
-  params: Joi.object({ cph }),
+  params: Joi.object({ cph, direction }),
   failAction: failValidation
 }
 
 const submissionParams = {
-  params: Joi.object({ cph, submissionId }),
+  params: Joi.object({ cph, direction, submissionId }),
   failAction: failValidation
 }
 
-// An answer too long to show again is taken as not given, so its page asks
-// for it again
-const formField = Joi.string().allow('').default('').custom(echoed)
-
-const movementTypePayload = Joi.object({
-  movementType: formField
-}).options({ stripUnknown: true })
-
-// One entry per animal row; a form sends a lone row's fields as strings.
-// No cap on the rows (Q42)
-const rowField = Joi.array().items(Joi.string().allow('')).single().default([])
-
-const movementDetailsPayload = Joi.object({
-  earTagNumber: rowField,
-  movementDate: rowField,
-  action: Joi.string()
-    .pattern(/^(continue|add|remove-[1-9]\d{0,3})$/)
-    .default('continue')
-}).options({ stripUnknown: true })
-
-// Remove names an animal by its id, its ear tag without spaces; no remove is
-// Continue
-const checkMovementDetailsPayload = Joi.object({
-  remove: Joi.string().pattern(/^[0-9A-Z]{1,20}$/i)
-}).options({ stripUnknown: true })
+const animalParams = {
+  params: Joi.object({ cph, direction, submissionId, animalId }),
+  failAction: failValidation
+}
 
 // Every page of a report but its confirmation closes once it is sent
 const reportPre = [
@@ -108,12 +105,25 @@ const reportPre = [
   { method: demandUnsentReport, assign: 'report' }
 ]
 
-const animalPagePre = [...reportPre, { method: demandMovementType }]
+const checkPagePre = [...reportPre, { method: demandAnimals }]
 
-const checkPagePre = [...animalPagePre, { method: demandAnimals }]
+// A saved animal's pages go to the summary once it is removed
+const animalPre = [...reportPre, { method: demandQueuedAnimal }]
 
-// The declaration's form carries its token and nothing else
+// The check page's and the declaration's forms carry their token and
+// nothing else
 const submitPayload = Joi.object({}).options({ stripUnknown: true })
+
+// One animal's answers; a field sent twice is a bad request
+const movementDetailsPayload = Joi.object({
+  earTagNumber: Joi.string().allow('').default(''),
+  movementDate: Joi.string().allow('').default('')
+}).options({ stripUnknown: true })
+
+// The summary's "Add more animals"; one too long to show is no answer
+const summaryPayload = Joi.object({
+  addAnother: Joi.string().allow('').default('').custom(echoed)
+}).options({ stripUnknown: true })
 
 /**
  * @param {string} path
@@ -121,6 +131,7 @@ const submitPayload = Joi.object({}).options({ stripUnknown: true })
  * @param {object} submitController - the page's POST controller
  * @param {object} payload - the page's form validation
  * @param {object[]} [pre] - what the page needs before it opens
+ * @param {object} [params] - the page's path validation
  * @returns {object[]} the page's GET and POST routes
  */
 function pageRoutes(
@@ -128,7 +139,8 @@ function pageRoutes(
   controller,
   submitController,
   payload,
-  pre = reportPre
+  pre = reportPre,
+  params = submissionParams
 ) {
   return [
     {
@@ -136,7 +148,7 @@ function pageRoutes(
       path,
       ...controller,
       options: {
-        validate: submissionParams,
+        validate: params,
         pre
       }
     },
@@ -145,7 +157,7 @@ function pageRoutes(
       path,
       ...submitController,
       options: {
-        validate: { ...submissionParams, payload },
+        validate: { ...params, payload },
         pre
       }
     }
@@ -163,27 +175,44 @@ const routes = [
     }
   },
   ...pageRoutes(
-    `${MOVE_ROUTE}/{submissionId}/${MOVEMENT_TYPE_PAGE}`,
-    movementTypeController,
-    movementTypeSubmitController,
-    movementTypePayload
+    `${REPORT_ROUTE}/${MOVEMENT_DETAILS_PAGE}`,
+    movementDetailsController,
+    movementDetailsSubmitController,
+    movementDetailsPayload
   ),
   ...pageRoutes(
-    `${MOVE_ROUTE}/{submissionId}/${MOVEMENT_DETAILS_PAGE}`,
+    `${ANIMAL_ROUTE}/${MOVEMENT_DETAILS_PAGE}`,
     movementDetailsController,
     movementDetailsSubmitController,
     movementDetailsPayload,
-    animalPagePre
+    animalPre,
+    animalParams
   ),
   ...pageRoutes(
-    `${MOVE_ROUTE}/{submissionId}/${CHECK_PAGE}`,
+    `${ANIMAL_ROUTE}/${CHECK_PAGE}`,
     checkMovementDetailsController,
     checkMovementDetailsSubmitController,
-    checkMovementDetailsPayload,
-    checkPagePre
+    submitPayload,
+    animalPre,
+    animalParams
   ),
   ...pageRoutes(
-    `${MOVE_ROUTE}/{submissionId}/${SUBMIT_PAGE}`,
+    `${ANIMAL_ROUTE}/${REMOVE_PAGE}`,
+    removeAnimalController,
+    removeAnimalSubmitController,
+    submitPayload,
+    animalPre,
+    animalParams
+  ),
+  // Not demandAnimals: with none the summary says so (LREG-1117 RQ12)
+  ...pageRoutes(
+    `${REPORT_ROUTE}/${SUMMARY_PAGE}`,
+    movementSummaryController,
+    movementSummarySubmitController,
+    summaryPayload
+  ),
+  ...pageRoutes(
+    `${REPORT_ROUTE}/${SUBMIT_PAGE}`,
     submitPageController,
     submitPageSubmitController,
     submitPayload,
@@ -191,7 +220,7 @@ const routes = [
   ),
   {
     method: 'GET',
-    path: `${MOVE_ROUTE}/{submissionId}/${CONFIRMATION_PAGE}`,
+    path: `${REPORT_ROUTE}/${CONFIRMATION_PAGE}`,
     ...confirmationController,
     options: {
       validate: submissionParams,

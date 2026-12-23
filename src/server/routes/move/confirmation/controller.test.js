@@ -10,8 +10,12 @@ vi.mock('#server/services/be4fe/submission.js', async (importOriginal) => ({
   getSubmission: vi.fn()
 }))
 
-const REPORT = { cph: '22/001/0001', submissionId: '7ZK-M3Q-A9D' }
-const REPORT_PATH = '/holdings/22/001/0001/cattle/move/7ZK-M3Q-A9D'
+const REPORT = {
+  cph: '22/001/0001',
+  direction: 'off',
+  submissionId: '7ZK-M3Q-A9D'
+}
+const REPORT_PATH = '/holdings/22/001/0001/cattle/move/off/7ZK-M3Q-A9D'
 const PAGE_URL = `${REPORT_PATH}/confirmation`
 
 const mocks = {
@@ -47,7 +51,6 @@ function report(changes = {}) {
   return {
     ...REPORT,
     status: 'SUBMITTED',
-    movementType: 'off',
     animals: [{ animalId: 'UK200000000001' }],
     ...changes
   }
@@ -109,7 +112,7 @@ describe('confirmation page', () => {
     expect(result).not.toContain('govuk-back-link')
   })
 
-  test('redirects a report not yet sent to "Select movement type"', async () => {
+  test('redirects a report not yet sent to Movement details', async () => {
     // Arrange
     mocks.getSubmission.mockResolvedValue(report({ status: 'DRAFT' }))
 
@@ -118,7 +121,7 @@ describe('confirmation page', () => {
 
     // Assert
     expect(statusCode).toBe(302)
-    expect(headers.location).toBe(`${REPORT_PATH}/movement-type`)
+    expect(headers.location).toBe(`${REPORT_PATH}/movement-details`)
   })
 
   test('answers 404 for an id the holding does not have', async () => {

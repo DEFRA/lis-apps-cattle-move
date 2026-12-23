@@ -4,10 +4,11 @@ Part of the Livestock Information Service (LIS), which lets livestock keepers, o
 delegates record and manage their animals.
 
 The cattle move microsite will let a signed-in keeper record cattle moving on and off a holding. It is
-the journey to report a cattle movement: movement type, movement details, a check page, the
-declaration and the confirmation. Each holding has one unsent movement report, held for now by a
-temporary in-memory stand-in for its BE4FE (`src/server/services/temporary-be4fe/`), so reports are
-lost when the process restarts. It is a spoke: it has no sign-in of its own and is reached through
+the journey to report a cattle movement, entered from one of two links on the holding overview: one
+for cattle moving off the holding, one for cattle moving on. Each animal gets its movement details
+and a check page, then the movement summary lists the queued animals, followed by the declaration
+and the confirmation. Each person has one unsent movement per holding and direction, held by the
+BE4FE (`lis-be4fe-cattle-move`). It is a spoke: it has no sign-in of its own and is reached through
 the front-office hub; the back-office hub is answered "Page not found".
 
 Deployed on the Core Delivery Platform (CDP). See the
@@ -17,7 +18,7 @@ environments, deployments, logs and metrics.
 ## Architecture
 
 ```text
-hub (front-office or back-office) → /holdings/<cph>/cattle/move → this app
+hub (front-office or back-office) → /holdings/<cph>/cattle/move/{off|on} → this app
 ```
 
 The hubs proxy this app at its registry mount and forward the path unchanged. Assets are served at
@@ -35,25 +36,31 @@ The hubs proxy this app at its registry mount and forward the path unchanged. As
   [lis-taxonomy-move](https://github.com/DEFRA/lis-taxonomy-move) (move taxonomy).
 
 The holding's cattle come from `lis-be4fe-cattle-move` (`GET /data/{county}/{parish}/{holding}/animals`; published on port 8088 in
-lis-dev). The national ear tag lookup for an on movement is `POST /data/animals/registered` on the same BE4FE. Movement reports are held by the
-BE4FE's submission endpoints (`/submission/...`), which send a report to the cattle API as a move bundle; the movement type is the
-report's `movementType` property.
+lis-dev). The national ear tag lookup for an on movement is `POST /data/animals/registered` on the same BE4FE. Unsent movements are held
+by the BE4FE's submission endpoints, one set per direction (`/off/submission/...` and `/on/submission/...`), reached through two
+`createSubmissionClient` instances from `@defra/lis-hubs-infra-core` that differ only in their `pathPrefix`. The BE4FE sends a movement
+to the cattle API as a move bundle. The direction is the `{off|on}` segment of the address, not a property of the movement.
 
 See [HUB-ARCHITECTURE.md](https://github.com/DEFRA/lis-dev/blob/main/HUB-ARCHITECTURE.md) for the
 hub and spoke design.
 
 ### Routes
 
-| Path                                                                  | Purpose                                         |
-| --------------------------------------------------------------------- | ----------------------------------------------- |
-| `/holdings/{cph*3}/cattle/move`                                       | Starts or continues the holding's unsent report |
-| `/holdings/{cph*3}/cattle/move/{submissionId}/movement-type`          | Select movement type                            |
-| `/holdings/{cph*3}/cattle/move/{submissionId}/movement-details`       | Ear tag numbers and movement dates              |
-| `/holdings/{cph*3}/cattle/move/{submissionId}/check-movement-details` | Check movement details                          |
-| `/holdings/{cph*3}/cattle/move/{submissionId}/submit`                 | Declaration and Accept and send                 |
-| `/holdings/{cph*3}/cattle/move/{submissionId}/confirmation`           | Confirmation of a sent report                   |
-| `/assets/cattle-move/{param*}`                                        | Built CSS and JavaScript                        |
-| `/health`                                                             | Health check                                    |
+`...` is `/holdings/{cph*3}/cattle/move/{off|on}`. `/holdings/{cph*3}/cattle/move` with no direction is
+not a page.
+
+| Path                                                           | Purpose                                                                                                            |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `/holdings/{cph*3}/cattle/move/{off\|on}`                      | Starts or continues that direction's unsent movement (summary when animals are queued, otherwise Movement details) |
+| `.../{submissionId}/movement-details`                          | Movement details for a new animal                                                                                  |
+| `.../{submissionId}/animals/{animalId}/movement-details`       | The same page for a queued animal                                                                                  |
+| `.../{submissionId}/animals/{animalId}/check-movement-details` | Check details                                                                                                      |
+| `.../{submissionId}/animals/{animalId}/remove`                 | Removal prompt                                                                                                     |
+| `.../{submissionId}/movement-summary`                          | Off-movement summary / On-movement summary                                                                         |
+| `.../{submissionId}/submit`                                    | Declaration and Accept and send                                                                                    |
+| `.../{submissionId}/confirmation`                              | Confirmation of a sent movement                                                                                    |
+| `/assets/cattle-move/{param*}`                                 | Built CSS and JavaScript                                                                                           |
+| `/health`                                                      | Health check                                                                                                       |
 
 ## Prerequisites
 
@@ -93,7 +100,7 @@ while the rest of the stack stays in Docker:
 .bin/sideload restore    # when done: back to the container
 ```
 
-Then open <https://front-office.lis.defra/holdings/22/001/0001/cattle/move> and sign in through
+Then open <https://front-office.lis.defra/holdings/22/001/0001/cattle/move/off> and sign in through
 the fake identity provider.
 
 ## Running standalone

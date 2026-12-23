@@ -2,38 +2,52 @@ import { format, parseISO } from 'date-fns'
 import { plainEarTag } from '@defra/lis-species-cattle'
 import { formatEarTag } from '@defra/lis-infra-ui-services/nunjucks/filters'
 
-import { parsedDate } from '#server/journeys/movement/date-answer.js'
-import { OFF_MOVEMENT } from '#server/journeys/movement/movement-type.js'
-import { CHECK_PAGE, withReturnToCheck } from '../check-return.js'
+import { OFF_MOVEMENT } from '#server/journeys/movement/direction.js'
 import {
+  EAR_TAG_NUMBER,
+  MOVEMENT_DATE
+} from '#server/journeys/movement/movement-details.js'
+import { changePath, keepReturn, returnOf } from '../check-return.js'
+import { LONG_DATE, longMovementDate } from '../long-date.js'
+import {
+  animalPagePath,
+  CHECK_PAGE,
   MOVEMENT_DETAILS_PAGE,
-  MOVEMENT_TYPE_PAGE,
-  reportPagePath
+  reportPagePath,
+  SUMMARY_PAGE
 } from '../paths.js'
 
+/** @import { Request } from '@hapi/hapi' */
 /** @import { HeldAnimal } from '#server/services/be4fe/animal.js' */
 /** @import { HoldingAnimal } from '#server/services/be4fe/data.js' */
 
-const PAGE_TITLE = 'Check movement details'
-const LONG_DATE = 'd MMMM yyyy'
+const HEADING = 'Check details'
+
+// The browser title names the direction; the heading does not (LREG-1117 DQ2)
+const WORDING = {
+  off: {
+    pageTitle: 'Check off-movement details',
+    dateKey: 'Off-movement date'
+  },
+  on: { pageTitle: 'Check on-movement details', dateKey: 'On-movement date' }
+}
 
 /**
  * @param {string} key
  * @param {string} text
- * @returns {object} a summary list row without actions
+ * @param {object} [change] - the Change link, if the row has one
+ * @param {string} change.href
+ * @param {string} change.visuallyHiddenText
+ * @returns {object} a summary list row
  */
-function row(key, text) {
-  return { key: { text: key }, value: { text } }
-}
-
-/**
- * @param {string} value - a date as typed, D/M/YYYY
- * @returns {string} the date written out; as typed, should it not parse
- */
-function longMovementDate(value) {
-  const date = parsedDate(value)
-
-  return date ? format(date, LONG_DATE) : value
+function row(key, text, change) {
+  return {
+    key: { text: key },
+    value: { text },
+    ...(change && {
+      actions: { items: [{ text: 'Change', ...change }] }
+    })
+  }
 }
 
 /**
@@ -59,72 +73,51 @@ function herdRecordRows(herdRecord) {
 }
 
 /**
+ * Back is a fixed link (LREG-1117 RQ17): to the summary when opened from
+ * it, otherwise to Movement details, which opens filled in from the saved
+ * animal.
+ * @param {Request} request
+ * @returns {string}
+ */
+function backLinkPath(request) {
+  return returnOf(request) === 'summary'
+    ? reportPagePath(request.params, SUMMARY_PAGE)
+    : animalPagePath(request.params, MOVEMENT_DETAILS_PAGE)
+}
+
+/**
  * @param {object} options
- * @param {object} options.request
- * @param {string} options.movementType - on or off
- * @param {HeldAnimal[]} options.animals - the report's animals, at least one
+ * @param {Request} options.request
+ * @param {HeldAnimal} options.animal - the animal of the page, as saved
  * @param {HoldingAnimal[]} options.holdingCattle - the holding's cattle, for
  *   an off movement; read at render and not stored
- * @returns {object} the check movement details view model
+ * @returns {object} the check details view model
  */
-export function buildViewModel({
-  request,
-  movementType,
-  animals,
-  holdingCattle
-}) {
-  const { cph, submissionId } = request.params
-  const isOffMovement = movementType === OFF_MOVEMENT
-  const herd = new Map(
-    holdingCattle.map((animal) => [plainEarTag(animal.earTagNumber), animal])
-  )
-  const dateKey = isOffMovement ? 'Off movement date' : 'On movement date'
-  const detailsPath = withReturnToCheck(
-    reportPagePath(cph, submissionId, MOVEMENT_DETAILS_PAGE)
-  )
-  const formAction = reportPagePath(cph, submissionId, CHECK_PAGE)
+export function buildViewModel({ request, animal, holdingCattle }) {
+  const { direction } = request.params
+  const { pageTitle, dateKey } = WORDING[direction]
+  const earTag = plainEarTag(animal.earTagNumber)
+  // An on movement shows no herd record (LREG-1117 RQ8)
+  const herdRecord =
+    direction === OFF_MOVEMENT
+      ? holdingCattle.find((each) => plainEarTag(each.earTagNumber) === earTag)
+      : undefined
 
   return {
-    pageTitle: PAGE_TITLE,
-    heading: PAGE_TITLE,
-    backLinkHref: reportPagePath(cph, submissionId, MOVEMENT_DETAILS_PAGE),
-    formAction,
-    movementTypeRows: [
-      {
-        ...row('Movement type', isOffMovement ? 'Off movement' : 'On movement'),
-        actions: {
-          items: [
-            {
-              href: withReturnToCheck(
-                reportPagePath(cph, submissionId, MOVEMENT_TYPE_PAGE)
-              ),
-              text: 'Change',
-              visuallyHiddenText: 'movement type'
-            }
-          ]
-        }
-      }
-    ],
-    cards: animals.map((animal, index) => {
-      const number = index + 1
-      const earTag = plainEarTag(animal.earTagNumber)
-
-      return {
-        id: `animal-${number}`,
-        title: `Animal ${number}`,
-        name: `animal ${number}`,
-        changeHref: `${detailsPath}#earTagNumber-${number}`,
-        removeValue: animals.length > 1 ? animal.animalId : undefined,
-        // The redirect back here keeps the fragment, so the page opens at the
-        // card before the removed one (Q48)
-        removeAction: `${formAction}#animal-${Math.max(number - 1, 1)}`,
-        rows: [
-          row('Ear tag number', formatEarTag(earTag)),
-          // On movement cards show no herd record (Q25)
-          ...herdRecordRows(isOffMovement ? herd.get(earTag) : undefined),
-          row(dateKey, longMovementDate(animal.movementDate))
-        ]
-      }
-    })
+    pageTitle,
+    heading: HEADING,
+    backLinkHref: backLinkPath(request),
+    formAction: keepReturn(request, animalPagePath(request.params, CHECK_PAGE)),
+    rows: [
+      row(dateKey, longMovementDate(animal.movementDate), {
+        href: changePath(request, MOVEMENT_DATE),
+        visuallyHiddenText: dateKey.toLowerCase()
+      }),
+      row('Ear tag number', formatEarTag(earTag), {
+        href: changePath(request, EAR_TAG_NUMBER),
+        visuallyHiddenText: 'ear tag number'
+      }),
+      ...herdRecordRows(herdRecord)
+    ]
   }
 }

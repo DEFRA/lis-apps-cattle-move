@@ -12,8 +12,8 @@ vi.mock('#server/services/be4fe/submission.js', async (importOriginal) => ({
   getSubmission: vi.fn()
 }))
 vi.mock('#server/services/be4fe/animal.js', () => ({
-  getAnimals: vi.fn(),
-  replaceAnimals: vi.fn(),
+  getAnimal: vi.fn(),
+  saveAnimal: vi.fn(),
   removeAnimal: vi.fn()
 }))
 vi.mock('#server/services/be4fe/data.js', () => ({
@@ -21,41 +21,45 @@ vi.mock('#server/services/be4fe/data.js', () => ({
   findRegisteredEarTags: vi.fn()
 }))
 
-const REPORT = { cph: '22/001/0001', submissionId: '7ZK-M3Q-A9D' }
-const REPORT_PATH = '/holdings/22/001/0001/cattle/move/7ZK-M3Q-A9D'
-const PAGE_URL = `${REPORT_PATH}/check-movement-details`
+const MOVE_PATH = '/holdings/22/001/0001/cattle/move'
 const CSRF_TOKEN = 'csrf-token'
+const ANIMAL = {
+  animalId: 'UK200000000001',
+  earTagNumber: 'UK200000000001',
+  movementDate: '1/11/2026'
+}
 const HOLDING_CATTLE = [
   {
     earTagNumber: 'UK200000000001',
     dateOfBirth: '2023-02-01',
     sex: 'Male',
     breed: 'Aberdeen Angus'
-  },
-  {
-    earTagNumber: 'UK200000000002',
-    dateOfBirth: '2023-02-08',
-    sex: 'Male',
-    breed: 'Hereford'
   }
 ]
-const FIRST = {
-  animalId: 'UK200000000001',
-  earTagNumber: 'UK200000000001',
-  movementDate: '26/11/2026'
-}
-const SECOND = {
-  animalId: 'UK200000000002',
-  earTagNumber: 'UK200000000002',
-  movementDate: '26/11/2026'
-}
 
 const mocks = {
   getSubmission: vi.mocked(submissionClient.getSubmission),
-  getAnimals: vi.mocked(animalClient.getAnimals),
+  getAnimal: vi.mocked(animalClient.getAnimal),
+  saveAnimal: vi.mocked(animalClient.saveAnimal),
   removeAnimal: vi.mocked(animalClient.removeAnimal),
   getHoldingCattle: vi.mocked(dataClient.getHoldingCattle),
   findRegisteredEarTags: vi.mocked(dataClient.findRegisteredEarTags)
+}
+
+/**
+ * @param {string} [direction]
+ * @returns {string} the report's path in that direction
+ */
+function reportPath(direction = 'off') {
+  return `${MOVE_PATH}/${direction}/7ZK-M3Q-A9D`
+}
+
+/**
+ * @param {string} [direction]
+ * @returns {string} the saved animal's check page
+ */
+function pageUrl(direction = 'off') {
+  return `${reportPath(direction)}/animals/UK200000000001/check-movement-details`
 }
 
 /**
@@ -79,17 +83,16 @@ function createUser() {
 }
 
 /**
- * @param {string} [movementType] - the type saved in the report
- * @param {object[]} [animals] - the animals saved in the report
- * @returns {object} an unsent report, which names its animals by id only, as
- *   the submission client gives it
+ * @param {string} [direction]
+ * @returns {object} an unsent report holding the animal
  */
-function unsentReport(movementType, animals = [FIRST]) {
+function unsentReport(direction = 'off') {
   return {
-    ...REPORT,
+    cph: '22/001/0001',
+    direction,
+    submissionId: '7ZK-M3Q-A9D',
     status: 'DRAFT',
-    movementType,
-    animals: animals.map(({ animalId }) => ({ animalId }))
+    animals: [{ animalId: 'UK200000000001' }]
   }
 }
 
@@ -104,26 +107,20 @@ function get(server, url) {
 
 /**
  * @param {object} server
- * @param {string} fields - the form's fields as posted, beside its token
- * @param {object} [options]
- * @param {boolean} [options.withToken] - whether the post carries the token
- * @returns {Promise<object>} the response
+ * @param {string} url
+ * @returns {Promise<object>} the response to Continue
  */
-function post(server, fields, { withToken = true } = {}) {
-  const payload = [withToken && `_csrf=${CSRF_TOKEN}`, fields]
-    .filter(Boolean)
-    .join('&')
-
+function post(server, url) {
   return server.inject({
     method: 'POST',
-    url: PAGE_URL,
+    url,
     auth: spokeAuth(createUser()),
     headers: {
       'content-type': 'application/x-www-form-urlencoded',
       'sec-fetch-site': 'same-origin',
       'x-lis-csrf-token': CSRF_TOKEN
     },
-    payload
+    payload: `_csrf=${CSRF_TOKEN}`
   })
 }
 
@@ -140,180 +137,141 @@ describe('check movement details page', () => {
   })
 
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-11-05T10:00:00Z'))
+    mocks.getAnimal.mockResolvedValue(ANIMAL)
     mocks.getHoldingCattle.mockResolvedValue(HOLDING_CATTLE)
     mocks.findRegisteredEarTags.mockResolvedValue([])
-    mocks.getAnimals.mockResolvedValue([FIRST])
   })
 
   afterEach(() => {
+    vi.useRealTimers()
     vi.resetAllMocks()
   })
 
-  test('GET redirects to movement-type with no type', async () => {
+  test('GET for an off movement plays the saved animal back with its herd record', async () => {
     // Arrange
     mocks.getSubmission.mockResolvedValue(unsentReport())
 
     // Act
-    const { statusCode, headers } = await get(server, PAGE_URL)
-
-    // Assert
-    expect(statusCode).toBe(302)
-    expect(headers.location).toBe(`${REPORT_PATH}/movement-type`)
-  })
-
-  test('GET redirects to movement-type with no animals', async () => {
-    // Arrange
-    mocks.getSubmission.mockResolvedValue(unsentReport('off', []))
-
-    // Act
-    const { statusCode, headers } = await get(server, PAGE_URL)
-
-    // Assert
-    expect(statusCode).toBe(302)
-    expect(headers.location).toBe(`${REPORT_PATH}/movement-type`)
-  })
-
-  test('GET plays the movement back', async () => {
-    // Arrange
-    mocks.getSubmission.mockResolvedValue(unsentReport('off', [FIRST, SECOND]))
-    mocks.getAnimals.mockResolvedValue([FIRST, SECOND])
-
-    // Act
-    const { statusCode, result } = await get(server, PAGE_URL)
+    const { statusCode, result } = await get(server, pageUrl())
 
     // Assert
     expect(statusCode).toBe(statusCodes.ok)
-    expect(mocks.getAnimals).toHaveBeenCalledWith(REPORT)
-    expect(mocks.getHoldingCattle).toHaveBeenCalledWith({ cph: REPORT.cph })
-    expect(result).toMatch(/<title>\s*Check movement details - /)
-    expect(result).toContain('Off movement')
-    expect(result).toContain('UK 200000 000001')
-    expect(result).toContain('Aberdeen Angus')
-    expect(result).toContain('26 November 2026')
-    expect(result).toContain(`href="${REPORT_PATH}/movement-type?return=check"`)
-    expect(result).toContain(
-      `href="${REPORT_PATH}/movement-details?return=check#earTagNumber-2"`
-    )
-    expect(result).toContain(
-      'Change<span class="govuk-visually-hidden"> animal 2</span>'
-    )
-    expect(result).toContain('name="remove" value="UK200000000002"')
-    expect(result).toContain(
-      'Remove<span class="govuk-visually-hidden"> animal 2</span>'
-    )
-    expect(result).toContain(
-      '<div class="govuk-summary-card" id="animal-2" tabindex="-1">'
-    )
-    expect(result).toContain(`action="${PAGE_URL}#animal-1"`)
-  })
-
-  test('POST remove takes the animal out and redirects to the check page', async () => {
-    // Arrange
-    mocks.getSubmission.mockResolvedValue(unsentReport('off', [FIRST, SECOND]))
-
-    // Act
-    const { statusCode, headers } = await post(server, 'remove=UK200000000001')
-
-    // Assert
-    expect(statusCode).toBe(302)
-    expect(headers.location).toBe(PAGE_URL)
-    expect(mocks.removeAnimal).toHaveBeenCalledWith({
-      ...REPORT,
+    expect(mocks.getAnimal).toHaveBeenCalledWith({
+      cph: '22/001/0001',
+      direction: 'off',
+      submissionId: '7ZK-M3Q-A9D',
       animalId: 'UK200000000001'
     })
+    expect(mocks.getHoldingCattle).toHaveBeenCalledWith({ cph: '22/001/0001' })
+    expect(result).toMatch(/<title>\s*Check off-movement details - /)
+    expect(result).toContain('Check details</h1>')
+    expect(result).toContain('1 November 2026')
+    expect(result).toContain('UK 200000 000001')
+    expect(result).toContain('Aberdeen Angus')
+    expect(result).not.toContain('Movement type')
+    expect(result).not.toContain('Remove')
   })
 
-  test('POST remove of an animal the report does not have still redirects', async () => {
+  test('GET for an on movement reads no cattle', async () => {
     // Arrange
-    mocks.getSubmission.mockResolvedValue(unsentReport('off'))
+    mocks.getSubmission.mockResolvedValue(unsentReport('on'))
 
     // Act
-    const { statusCode, headers } = await post(server, 'remove=UK999999999999')
+    const { statusCode, result } = await get(server, pageUrl('on'))
+
+    // Assert
+    expect(statusCode).toBe(statusCodes.ok)
+    expect(result).toMatch(/<title>\s*Check on-movement details - /)
+    expect(result).not.toContain('Date of birth')
+    expect(mocks.getHoldingCattle).not.toHaveBeenCalled()
+  })
+
+  test('GET for an animal the report does not hold is Page not found', async () => {
+    // Arrange
+    mocks.getSubmission.mockResolvedValue(unsentReport())
+    mocks.getAnimal.mockRejectedValue(Boom.notFound())
+
+    // Act
+    const { statusCode, result } = await get(server, pageUrl())
+
+    // Assert
+    expect(statusCode).toBe(statusCodes.notFound)
+    expect(result).toContain('Page not found')
+  })
+
+  test.each([
+    ['GET', get],
+    ['POST', post]
+  ])(
+    '%s for an animal since removed goes to the summary',
+    async (_method, send) => {
+      // Arrange
+      mocks.getSubmission.mockResolvedValue({
+        ...unsentReport(),
+        animals: [{ animalId: 'UK200000000002' }]
+      })
+
+      // Act
+      const { statusCode, headers } = await send(server, pageUrl())
+
+      // Assert
+      expect(statusCode).toBe(302)
+      expect(headers.location).toBe(`${reportPath()}/movement-summary`)
+      expect(mocks.getAnimal).not.toHaveBeenCalled()
+    }
+  )
+
+  test('POST for an animal that still passes goes on to the summary and saves nothing', async () => {
+    // Arrange
+    mocks.getSubmission.mockResolvedValue(unsentReport())
+
+    // Act
+    const { statusCode, headers } = await post(server, pageUrl())
 
     // Assert
     expect(statusCode).toBe(302)
-    expect(headers.location).toBe(PAGE_URL)
-  })
-
-  test('POST continue redirects to submit when every animal still passes', async () => {
-    // Arrange
-    mocks.getSubmission.mockResolvedValue(unsentReport('off'))
-
-    // Act
-    const { statusCode, headers } = await post(server, '')
-
-    // Assert
-    expect(statusCode).toBe(302)
-    expect(headers.location).toBe(`${REPORT_PATH}/submit`)
+    expect(headers.location).toBe(`${reportPath()}/movement-summary`)
+    expect(mocks.saveAnimal).not.toHaveBeenCalled()
     expect(mocks.removeAnimal).not.toHaveBeenCalled()
   })
 
-  test('POST continue redirects to movement-details?return=check&recheck=1 when an animal no longer passes', async () => {
-    // Arrange
-    mocks.getSubmission.mockResolvedValue(unsentReport('off'))
-    mocks.getHoldingCattle.mockResolvedValue([HOLDING_CATTLE[1]])
+  test.each([
+    ['', 'check'],
+    ['?return=summary', 'summary-check']
+  ])(
+    'POST%s for an animal that no longer passes goes to Movement details to show its errors, saving nothing',
+    async (query, word) => {
+      // Arrange
+      mocks.getSubmission.mockResolvedValue(unsentReport())
+      mocks.getHoldingCattle.mockResolvedValue([])
 
+      // Act
+      const { statusCode, headers } = await post(server, `${pageUrl()}${query}`)
+
+      // Assert
+      expect(statusCode).toBe(302)
+      expect(headers.location).toBe(
+        `${reportPath()}/animals/UK200000000001/movement-details?return=${word}&recheck=1`
+      )
+      expect(mocks.saveAnimal).not.toHaveBeenCalled()
+      expect(mocks.removeAnimal).not.toHaveBeenCalled()
+    }
+  )
+
+  test.each([
+    ['with a slash', 'UK2000/00000001'],
+    ['over 20 characters', 'UK2000000000000000001']
+  ])('GET for an animal id %s is not found', async (_description, animalId) => {
     // Act
-    const { statusCode, headers } = await post(server, '')
-
-    // Assert
-    expect(statusCode).toBe(302)
-    expect(headers.location).toBe(
-      `${REPORT_PATH}/movement-details?return=check&recheck=1`
+    const { statusCode } = await get(
+      server,
+      `${reportPath()}/animals/${animalId}/check-movement-details`
     )
-  })
-
-  test('POST with a malformed remove answers 400', async () => {
-    // Arrange
-    mocks.getSubmission.mockResolvedValue(unsentReport('off'))
-
-    // Act
-    const { statusCode } = await post(server, 'remove=..%2Fsubmit')
 
     // Assert
-    expect(statusCode).toBe(statusCodes.badRequest)
-    expect(mocks.removeAnimal).not.toHaveBeenCalled()
-  })
-
-  test('POST remove without a CSRF token is refused', async () => {
-    // Arrange
-    mocks.getSubmission.mockResolvedValue(unsentReport('off', [FIRST, SECOND]))
-
-    // Act
-    const { statusCode } = await post(server, 'remove=UK200000000001', {
-      withToken: false
-    })
-
-    // Assert
-    expect(statusCode).toBe(statusCodes.forbidden)
-    expect(mocks.removeAnimal).not.toHaveBeenCalled()
-  })
-
-  test('a sent report redirects to its confirmation', async () => {
-    // Arrange
-    mocks.getSubmission.mockResolvedValue({
-      ...unsentReport('off'),
-      status: 'SUBMITTED'
-    })
-
-    // Act
-    const { statusCode, headers } = await get(server, PAGE_URL)
-
-    // Assert
-    expect(statusCode).toBe(302)
-    expect(headers.location).toBe(`${REPORT_PATH}/confirmation`)
-  })
-
-  test('a failing client shows Cattle movements are currently unavailable. with a 503', async () => {
-    // Arrange
-    mocks.getSubmission.mockResolvedValue(unsentReport('off'))
-    mocks.getHoldingCattle.mockRejectedValue(Boom.serverUnavailable())
-
-    // Act
-    const { statusCode, result } = await get(server, PAGE_URL)
-
-    // Assert
-    expect(statusCode).toBe(statusCodes.serviceUnavailable)
-    expect(result).toContain('Cattle movements are currently unavailable.')
+    expect(statusCode).toBe(statusCodes.notFound)
+    expect(mocks.getSubmission).not.toHaveBeenCalled()
   })
 })

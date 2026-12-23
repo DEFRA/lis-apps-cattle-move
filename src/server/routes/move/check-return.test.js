@@ -1,87 +1,147 @@
 import {
-  backLinkPath,
-  CHECK_PAGE,
+  changePath,
+  checkPagePath,
   isReturningToCheck,
   keepReturn,
-  withReturnToCheck
+  returnOf
 } from './check-return.js'
 
-const params = { cph: '22/001/0001', submissionId: '7ZK-M3Q-A9D' }
-const REPORT_PATH = '/holdings/22/001/0001/cattle/move/7ZK-M3Q-A9D'
-const fromJourney = { params, query: {} }
-const fromChangeLink = { params, query: { return: 'check' } }
+const params = {
+  cph: '22/001/0001',
+  direction: 'off',
+  submissionId: '7ZK-M3Q-A9D',
+  animalId: 'UK220002100005'
+}
+const REPORT_PATH = '/holdings/22/001/0001/cattle/move/off/7ZK-M3Q-A9D'
+const ANIMAL_PATH = `${REPORT_PATH}/animals/UK220002100005`
+
+/**
+ * @param {string} [word]
+ * @returns {object} a request for an animal page, returning as the word says
+ */
+function requestReturning(word) {
+  return { params, query: word === undefined ? {} : { return: word } }
+}
 
 describe('check-return', () => {
-  test('the check page is check-movement-details', () => {
-    // Arrange
-    // Act
-    // Assert
-    expect(CHECK_PAGE).toBe('check-movement-details')
-  })
+  describe('returnOf()', () => {
+    test.each(['check', 'summary', 'summary-check'])(
+      'gives the word %s',
+      (word) => {
+        // Arrange
+        const request = requestReturning(word)
 
-  describe('isReturningToCheck()', () => {
+        // Act
+        const result = returnOf(request)
+
+        // Assert
+        expect(result).toBe(word)
+      }
+    )
+
     test.each([
-      ['a Change link', fromChangeLink, true],
-      ['the journey', fromJourney, false],
-      ['a request with no query', { params }, false],
-      [
-        'another return value',
-        { params, query: { return: 'https://x' } },
-        false
-      ]
-    ])('it is %s: %s', (_description, request, expected) => {
+      ['an unknown word', requestReturning('https://x')],
+      ['no word', requestReturning()],
+      ['no query', { params }]
+    ])('ignores %s', (_description, request) => {
       // Arrange
       // Act
-      const result = isReturningToCheck(request)
+      const result = returnOf(request)
 
       // Assert
-      expect(result).toBe(expected)
+      expect(result).toBeUndefined()
     })
   })
 
-  test('marks a path to return to the check page', () => {
+  test.each([
+    ['check', '?return=check'],
+    ['summary', '?return=summary'],
+    ['summary-check', '?return=summary-check'],
+    ['elsewhere', ''],
+    [undefined, '']
+  ])('keepReturn() keeps the word %s', (word, suffix) => {
     // Arrange
-    const path = `${REPORT_PATH}/movement-type`
+    const path = `${ANIMAL_PATH}/movement-details`
 
     // Act
-    const result = withReturnToCheck(path)
+    const result = keepReturn(requestReturning(word), path)
 
     // Assert
-    expect(result).toBe(`${REPORT_PATH}/movement-type?return=check`)
+    expect(result).toBe(`${path}${suffix}`)
   })
 
   test.each([
-    ['a Change link', fromChangeLink, '?return=check'],
-    ['the journey', fromJourney, '']
+    ['summary', '?return=summary'],
+    ['summary-check', '?return=summary'],
+    ['check', ''],
+    [undefined, '']
   ])(
-    'keeps the mark only when the request had it: %s',
-    (_description, request, suffix) => {
+    'checkPagePath() for the word %s gives the check page%s',
+    (word, suffix) => {
       // Arrange
-      const path = `${REPORT_PATH}/movement-details`
+      const request = requestReturning(word)
 
       // Act
-      const result = keepReturn(request, path)
+      const result = checkPagePath(request)
 
       // Assert
-      expect(result).toBe(`${path}${suffix}`)
+      expect(result).toBe(`${ANIMAL_PATH}/check-movement-details${suffix}`)
     }
   )
 
-  test('backs to the check page after Change', () => {
+  test('checkPagePath() gives the check page of another animal when given one', () => {
     // Arrange
+    const request = requestReturning()
+
     // Act
-    const result = backLinkPath(fromChangeLink, '/holdings/22/001/0001')
+    const result = checkPagePath(request, 'UK220002100006')
 
     // Assert
-    expect(result).toBe(`${REPORT_PATH}/check-movement-details`)
+    expect(result).toBe(
+      `${REPORT_PATH}/animals/UK220002100006/check-movement-details`
+    )
   })
 
-  test('backs to the previous page otherwise', () => {
+  test('changePath() returns to the check page', () => {
     // Arrange
+    const request = requestReturning()
+
     // Act
-    const result = backLinkPath(fromJourney, '/holdings/22/001/0001')
+    const result = changePath(request, 'movementDate')
 
     // Assert
-    expect(result).toBe('/holdings/22/001/0001')
+    expect(result).toBe(
+      `${ANIMAL_PATH}/movement-details?return=check#movementDate`
+    )
+  })
+
+  test('changePath() from a check page reached from the summary returns there through the check page', () => {
+    // Arrange
+    const request = requestReturning('summary')
+
+    // Act
+    const result = changePath(request, 'earTagNumber')
+
+    // Assert
+    expect(result).toBe(
+      `${ANIMAL_PATH}/movement-details?return=summary-check#earTagNumber`
+    )
+  })
+
+  test.each([
+    ['check', true],
+    ['summary-check', true],
+    ['summary', false],
+    ['https://x', false],
+    [undefined, false]
+  ])('isReturningToCheck() for the word %s is %s', (word, expected) => {
+    // Arrange
+    const request = requestReturning(word)
+
+    // Act
+    const result = isReturningToCheck(request)
+
+    // Assert
+    expect(result).toBe(expected)
   })
 })
