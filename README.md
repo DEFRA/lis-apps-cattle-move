@@ -49,18 +49,18 @@ hub and spoke design.
 `...` is `/holdings/{cph*3}/cattle/move/{off|on}`. `/holdings/{cph*3}/cattle/move` with no direction is
 not a page.
 
-| Path                                                           | Purpose                                                                                                            |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `/holdings/{cph*3}/cattle/move/{off\|on}`                      | Starts or continues that direction's unsent movement (summary when animals are queued, otherwise Movement details) |
-| `.../{submissionId}/movement-details`                          | Movement details for a new animal                                                                                  |
-| `.../{submissionId}/animals/{animalId}/movement-details`       | The same page for a queued animal                                                                                  |
-| `.../{submissionId}/animals/{animalId}/check-movement-details` | Check details                                                                                                      |
-| `.../{submissionId}/animals/{animalId}/remove`                 | Removal prompt                                                                                                     |
-| `.../{submissionId}/movement-summary`                          | Off-movement summary / On-movement summary                                                                         |
-| `.../{submissionId}/submit`                                    | Declaration and Accept and send                                                                                    |
-| `.../{submissionId}/confirmation`                              | Confirmation of a sent movement                                                                                    |
-| `/assets/cattle-move/{param*}`                                 | Built CSS and JavaScript                                                                                           |
-| `/health`                                                      | Health check                                                                                                       |
+| Path                                                           | Purpose                                                           |
+| -------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `/holdings/{cph*3}/cattle/move/{off\|on}`                      | Starts that direction's movement, or offers its draft to continue |
+| `.../{submissionId}/movement-details`                          | Movement details for a new animal                                 |
+| `.../{submissionId}/animals/{animalId}/movement-details`       | The same page for a queued animal                                 |
+| `.../{submissionId}/animals/{animalId}/check-movement-details` | Check details                                                     |
+| `.../{submissionId}/animals/{animalId}/remove`                 | Removal prompt                                                    |
+| `.../{submissionId}/movement-summary`                          | Off-movement summary / On-movement summary                        |
+| `.../{submissionId}/submit`                                    | Declaration and Accept and send                                   |
+| `.../{submissionId}/confirmation`                              | Confirmation of a sent movement                                   |
+| `/assets/cattle-move/{param*}`                                 | Built CSS and JavaScript                                          |
+| `/health`                                                      | Health check                                                      |
 
 ## Prerequisites
 

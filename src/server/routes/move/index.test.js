@@ -7,14 +7,22 @@ import * as submissionClient from '#server/services/be4fe/submission.js'
 
 vi.mock('#server/services/be4fe/submission.js', async (importOriginal) => ({
   ...(await importOriginal()),
-  startReport: vi.fn(),
+  getDraftReport: vi.fn(),
+  startNewReport: vi.fn(),
   getSubmission: vi.fn()
 }))
 
 const HOLDING_PATH = '/holdings/22/001/0001/cattle/move'
+const CSRF_TOKEN = 'csrf-token'
+const DRAFT = {
+  submissionId: '7ZK-M3Q-A9D',
+  createdDate: '2026-11-13T10:00:00Z',
+  animals: [{ animalId: 'UK200000000001', status: 'COMPLETE' }]
+}
 
 const mocks = {
-  startReport: vi.mocked(submissionClient.startReport),
+  getDraftReport: vi.mocked(submissionClient.getDraftReport),
+  startNewReport: vi.mocked(submissionClient.startNewReport),
   getSubmission: vi.mocked(submissionClient.getSubmission)
 }
 
@@ -47,6 +55,25 @@ function get(server, url) {
   return server.inject({ method: 'GET', url, auth: spokeAuth(createUser()) })
 }
 
+/**
+ * @param {object} server
+ * @param {string} url
+ * @param {object} [auth] - by default the keeper, through the front office
+ * @returns {Promise<object>} the response to Continue draft
+ */
+function continueDraft(server, url, auth = spokeAuth(createUser())) {
+  return server.inject({
+    method: 'POST',
+    url,
+    auth,
+    headers: {
+      'sec-fetch-site': 'same-origin',
+      'x-lis-csrf-token': CSRF_TOKEN
+    },
+    payload: { _csrf: CSRF_TOKEN, startOrContinue: 'continue' }
+  })
+}
+
 describe('move routes', () => {
   let server
 
@@ -67,10 +94,8 @@ describe('move routes', () => {
     'GET the %s entry starts the report in that direction',
     async (direction) => {
       // Arrange
-      mocks.startReport.mockResolvedValue({
-        submissionId: '7ZK-M3Q-A9D',
-        animals: []
-      })
+      mocks.getDraftReport.mockResolvedValue(null)
+      mocks.startNewReport.mockResolvedValue({ submissionId: '7ZK-M3Q-A9D' })
 
       // Act
       const { statusCode, headers } = await get(
@@ -83,10 +108,99 @@ describe('move routes', () => {
       expect(headers.location).toBe(
         `${HOLDING_PATH}/${direction}/7ZK-M3Q-A9D/movement-details`
       )
-      expect(mocks.startReport).toHaveBeenCalledWith({
+      expect(mocks.startNewReport).toHaveBeenCalledWith({
         cph: '22/001/0001',
         direction
       })
+    }
+  )
+
+  test.each(['off', 'on'])(
+    'GET the %s entry asks whether to start again or continue a draft with an animal',
+    async (direction) => {
+      // Arrange
+      mocks.getDraftReport.mockResolvedValue(DRAFT)
+
+      // Act
+      const { statusCode, payload } = await get(
+        server,
+        `${HOLDING_PATH}/${direction}`
+      )
+
+      // Assert
+      const radios = payload.match(/<input[^>]*type="radio"[^>]*>/g)
+      const visible = payload.replaceAll(/\s+/g, ' ')
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(visible).toMatch(
+        new RegExp(
+          `<legend[^>]*> <h1[^>]*> Start or continue ${direction}-movement report </h1> </legend>`
+        )
+      )
+      expect(visible).toMatch(
+        new RegExp(
+          `id="startOrContinue-hint"[^>]*> If you start a new ${direction}-movement report, your previous draft will be deleted\\. <`
+        )
+      )
+      expect(radios).toEqual([
+        expect.stringMatching(/name="startOrContinue"[^>]*value="new"/),
+        expect.stringMatching(/name="startOrContinue"[^>]*value="continue"/)
+      ])
+      expect(radios.join()).not.toMatch(/\schecked/)
+      expect(visible).toMatch(
+        /id="startOrContinue-2-item-hint"[^>]*> Date started: 13 Nov 2026 </
+      )
+    }
+  )
+
+  test('POST on the entry address continues the draft at its summary', async () => {
+    // Arrange
+    mocks.getDraftReport.mockResolvedValue(DRAFT)
+
+    // Act
+    const { statusCode, headers } = await continueDraft(
+      server,
+      `${HOLDING_PATH}/off`
+    )
+
+    // Assert
+    expect(statusCode).toBe(302)
+    expect(headers.location).toBe(
+      `${HOLDING_PATH}/off/7ZK-M3Q-A9D/movement-summary`
+    )
+  })
+
+  test.each([
+    [
+      'by a keeper who may report movements on another holding only',
+      'off',
+      spokeAuth({
+        ...createUser(),
+        statements: [{ ...createUser().statements[0], cphs: ['33/001/0001'] }]
+      })
+    ],
+    [
+      'from the back office',
+      'off',
+      {
+        ...spokeAuth(createUser()),
+        credentials: { user: createUser(), caller: 'lis-hubs-back-office' }
+      }
+    ],
+    ['with a direction other than off or on', 'sideways', undefined]
+  ])(
+    'POST on the entry address %s is not found',
+    async (_description, direction, auth) => {
+      // Act
+      const { statusCode } = await continueDraft(
+        server,
+        `${HOLDING_PATH}/${direction}`,
+        auth
+      )
+
+      // Assert
+      expect(statusCode).toBe(statusCodes.notFound)
+      expect(mocks.getDraftReport).not.toHaveBeenCalled()
+      expect(mocks.startNewReport).not.toHaveBeenCalled()
     }
   )
 
@@ -103,7 +217,8 @@ describe('move routes', () => {
 
     // Assert
     expect(statusCode).toBe(statusCodes.notFound)
-    expect(mocks.startReport).not.toHaveBeenCalled()
+    expect(mocks.getDraftReport).not.toHaveBeenCalled()
+    expect(mocks.startNewReport).not.toHaveBeenCalled()
     expect(mocks.getSubmission).not.toHaveBeenCalled()
   })
 

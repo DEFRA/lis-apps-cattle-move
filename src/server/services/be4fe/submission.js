@@ -12,19 +12,35 @@ import { submissionsFor } from './client.js'
 export { SUBMITTED_STATUS } from '@defra/lis-hubs-infra-core'
 
 /**
- * Starts the holding's movement report in the direction, or continues the
- * one it has not sent.
  * @param {MovementKey} movement
- * @returns {Promise<{ submissionId: string, animals: { animalId: string, status: string }[] }>}
- *   the report's id and its animals in order
+ * @returns {Promise<{ submissionId: string, createdDate: string, animals: { animalId: string, status: string }[] } | null>}
+ *   the report the user has not sent in the direction, or null when there is
+ *   none
  * @throws {Boom.Boom} not found, for a direction that is not off or on
  */
-export async function startReport({ cph, direction }) {
-  const { submissionId, animals } = await submissionsFor(
-    direction
-  ).startSubmission({ cph })
+export async function getDraftReport({ cph, direction }) {
+  const draft = await submissionsFor(direction).getDraft({ cph })
 
-  return { submissionId, animals }
+  if (!draft) {
+    return null
+  }
+
+  const { submissionId, createdDate, animals } = draft
+
+  return { submissionId, createdDate, animals }
+}
+
+/**
+ * Starts an empty report in the direction, deleting the one the user has not
+ * sent.
+ * @param {MovementKey} movement
+ * @returns {Promise<{ submissionId: string }>} the new report
+ * @throws {Boom.Boom} not found, for a direction that is not off or on
+ */
+export async function startNewReport({ cph, direction }) {
+  const { submissionId } = await submissionsFor(direction).replaceDraft({ cph })
+
+  return { submissionId }
 }
 
 /**

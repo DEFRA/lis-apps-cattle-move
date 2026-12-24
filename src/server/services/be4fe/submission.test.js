@@ -1,11 +1,17 @@
 import Boom from '@hapi/boom'
 
 import { submissionsFor } from './client.js'
-import { getSubmission, startReport, submitReport } from './submission.js'
+import {
+  getDraftReport,
+  getSubmission,
+  startNewReport,
+  submitReport
+} from './submission.js'
 
 const clients = vi.hoisted(() => {
   const client = () => ({
-    startSubmission: vi.fn(),
+    getDraft: vi.fn(),
+    replaceDraft: vi.fn(),
     getSubmission: vi.fn(),
     submit: vi.fn()
   })
@@ -24,11 +30,14 @@ describe('BE4FE movement report', () => {
     vi.clearAllMocks()
   })
 
-  test.each(['off', 'on'])(
-    'startReport gives the id and animals of the %s-movement report the BE4FE starts or continues',
-    async (direction) => {
+  test.each([
+    ['off', 'on'],
+    ['on', 'off']
+  ])(
+    'getDraftReport reads the draft of the direction (%s)',
+    async (direction, other) => {
       // Arrange
-      clients[direction].startSubmission.mockResolvedValue({
+      clients[direction].getDraft.mockResolvedValueOnce({
         submissionId: 'ABC-DEF-GHJ',
         status: 'DRAFT',
         createdDate: '2026-12-23T10:00:00Z',
@@ -36,17 +45,83 @@ describe('BE4FE movement report', () => {
       })
 
       // Act
-      const report = await startReport({ cph: '22/001/0001', direction })
+      const draft = await getDraftReport({ cph: '22/001/0001', direction })
 
       // Assert
-      expect(vi.mocked(submissionsFor)).toHaveBeenCalledWith(direction)
-      expect(clients[direction].startSubmission).toHaveBeenCalledWith({
+      expect(clients[direction].getDraft).toHaveBeenCalledWith({
         cph: '22/001/0001'
       })
-      expect(report).toEqual({
+      expect(clients[other].getDraft).not.toHaveBeenCalled()
+      expect(draft).toEqual({
         submissionId: 'ABC-DEF-GHJ',
+        createdDate: '2026-12-23T10:00:00Z',
         animals: [{ animalId: 'UK200000000001', status: 'COMPLETE' }]
       })
+    }
+  )
+
+  test('getDraftReport gives null for a direction with no draft', async () => {
+    // Arrange
+    clients.off.getDraft.mockResolvedValueOnce(null)
+
+    // Act
+    const draft = await getDraftReport({ cph: '22/001/0001', direction: 'off' })
+
+    // Assert
+    expect(draft).toBeNull()
+  })
+
+  test.each([
+    ['getDraftReport', getDraftReport],
+    ['startNewReport', startNewReport]
+  ])(
+    '%s throws not found for a direction that is not off or on',
+    async (_name, call) => {
+      // Arrange
+      vi.mocked(submissionsFor).mockImplementationOnce(() => {
+        throw Boom.notFound()
+      })
+
+      // Act
+      let error
+      try {
+        await call({ cph: '22/001/0001', direction: 'sideways' })
+      } catch (e) {
+        error = e
+      }
+
+      // Assert
+      expect(submissionsFor).toHaveBeenCalledWith('sideways')
+      expect(error).toMatchObject({
+        isBoom: true,
+        output: { statusCode: 404 }
+      })
+    }
+  )
+
+  test.each([
+    ['off', 'on'],
+    ['on', 'off']
+  ])(
+    'startNewReport replaces the draft of the direction only (%s)',
+    async (direction, other) => {
+      // Arrange
+      clients[direction].replaceDraft.mockResolvedValueOnce({
+        submissionId: 'ABC-DEF-GHJ',
+        status: 'DRAFT',
+        createdDate: '2026-12-23T10:00:00Z',
+        animals: []
+      })
+
+      // Act
+      const report = await startNewReport({ cph: '22/001/0001', direction })
+
+      // Assert
+      expect(clients[direction].replaceDraft).toHaveBeenCalledWith({
+        cph: '22/001/0001'
+      })
+      expect(clients[other].replaceDraft).not.toHaveBeenCalled()
+      expect(report).toEqual({ submissionId: 'ABC-DEF-GHJ' })
     }
   )
 
