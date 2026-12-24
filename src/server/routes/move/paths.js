@@ -23,8 +23,8 @@ export const CONFIRMATION_PAGE = 'confirmation'
 /**
  * @param {string} cph
  * @param {Direction} direction
- * @returns {string} the path that starts, or continues, the keeper's
- *   movement report for the holding in that direction
+ * @returns {string} the path that starts the keeper's movement report for
+ *   the holding in that direction, or offers its draft to continue
  */
 export function movePath(cph, direction) {
   return `${getMountPath('cattle-move', 'holding', { cph })}/${direction}`

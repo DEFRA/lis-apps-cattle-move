@@ -21,7 +21,10 @@ import {
   demandQueuedAnimal,
   demandUnsentReport
 } from './report-state.js'
-import { startReportController } from './start/controller.js'
+import {
+  startReportController,
+  startReportSubmitController
+} from './start/controller.js'
 import {
   movementDetailsController,
   movementDetailsSubmitController
@@ -114,6 +117,11 @@ const animalPre = [...reportPre, { method: demandQueuedAnimal }]
 // nothing else
 const submitPayload = Joi.object({}).options({ stripUnknown: true })
 
+// Too long to show is no answer, as nothing chosen is
+const startOrContinuePayload = Joi.object({
+  startOrContinue: Joi.string().allow('').default('').custom(echoed)
+}).options({ stripUnknown: true })
+
 // One animal's answers; a field sent twice is a bad request
 const movementDetailsPayload = Joi.object({
   earTagNumber: Joi.string().allow('').default(''),
@@ -171,6 +179,15 @@ const routes = [
     ...startReportController,
     options: {
       validate: holdingParams,
+      pre: [{ method: demandMoveAccess }]
+    }
+  },
+  {
+    method: 'POST',
+    path: MOVE_ROUTE,
+    ...startReportSubmitController,
+    options: {
+      validate: { ...holdingParams, payload: startOrContinuePayload },
       pre: [{ method: demandMoveAccess }]
     }
   },
