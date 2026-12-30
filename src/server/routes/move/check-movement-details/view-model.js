@@ -22,19 +22,17 @@ import {
 /** @import { HeldAnimal } from '#server/services/be4fe/animal.js' */
 /** @import { HoldingAnimal } from '#server/services/be4fe/data.js' */
 
-const HEADING = copy('LRS-2536') // LRS-2536 Check details
+const HEADING = copy('cattle.move.heading.checkMovementDetails')
 
 // The browser title names the direction; the heading does not (LREG-1117 DQ2)
 const WORDING = {
   off: {
-    pageTitle: copy('LRS-2537'), // LRS-2537 Check off-movement details
-    dateKey: copy('LRS-2518'), // LRS-2518 Off-movement date
-    dateChange: copy('LRS-2539') // LRS-2539 off-movement date
+    pageTitle: copy('cattle.move.title.checkMovementDetailsOff'),
+    dateKey: 'Off-movement date'
   },
   on: {
-    pageTitle: copy('LRS-2538'), // LRS-2538 Check on-movement details
-    dateKey: copy('LRS-2520'), // LRS-2520 On-movement date
-    dateChange: copy('LRS-2540') // LRS-2540 on-movement date
+    pageTitle: copy('cattle.move.title.checkMovementDetailsOn'),
+    dateKey: 'On-movement date'
   }
 }
 
@@ -51,8 +49,7 @@ function row(key, text, change) {
     key: { text: key },
     value: { text },
     ...(change && {
-      // LRS-2541 Change
-      actions: { items: [{ text: copy('LRS-2541'), ...change }] }
+      actions: { items: [{ text: 'Change', ...change }] }
     })
   }
 }
@@ -68,17 +65,14 @@ function herdRecordRows(herdRecord) {
   }
 
   return [
-    // LRS-2543 Date of birth
     row(
-      copy('LRS-2543'),
+      'Date of birth',
       herdRecord.dateOfBirth
         ? format(parseISO(herdRecord.dateOfBirth), LONG_DATE)
         : ''
     ),
-    // LRS-2544 Sex
-    row(copy('LRS-2544'), herdRecord.sex ?? ''),
-    // LRS-2545 Breed
-    row(copy('LRS-2545'), herdRecord.breed ?? '')
+    row('Sex', herdRecord.sex ?? ''),
+    row('Breed', herdRecord.breed ?? '')
   ]
 }
 
@@ -105,7 +99,7 @@ function backLinkPath(request) {
  */
 export function buildViewModel({ request, animal, holdingCattle }) {
   const { direction } = request.params
-  const { pageTitle, dateKey, dateChange } = WORDING[direction]
+  const { pageTitle, dateKey } = WORDING[direction]
   const earTag = plainEarTag(animal.earTagNumber)
   // An on movement shows no herd record (LREG-1117 RQ8)
   const herdRecord =
@@ -121,13 +115,11 @@ export function buildViewModel({ request, animal, holdingCattle }) {
     rows: [
       row(dateKey, longMovementDate(animal.movementDate), {
         href: changePath(request, MOVEMENT_DATE),
-        visuallyHiddenText: dateChange
+        visuallyHiddenText: dateKey.toLowerCase()
       }),
-      // LRS-2533 Ear tag number
-      // LRS-2542 ear tag number
-      row(copy('LRS-2533'), formatEarTag(earTag), {
+      row('Ear tag number', formatEarTag(earTag), {
         href: changePath(request, EAR_TAG_NUMBER),
-        visuallyHiddenText: copy('LRS-2542')
+        visuallyHiddenText: 'ear tag number'
       }),
       ...herdRecordRows(herdRecord)
     ]

@@ -1,8 +1,9 @@
-import { messageCode } from '@defra/lis-infra-ui-services/copy'
+import { errorMessages } from '@defra/lis-infra-ui-services/copy'
 import { format } from 'date-fns'
 
 import { copy } from '#server/copy/index.js'
 import { toUkDate } from '#server/common/helpers/calendar-date.js'
+import { OFF_MOVEMENT } from '#server/journeys/movement/direction.js'
 import { holdingOverviewPath, movePath } from '../paths.js'
 
 /** @import { Request } from '@hapi/hapi' */
@@ -12,31 +13,18 @@ export const CONTINUE_DRAFT = 'continue'
 
 // The two pages differ only in the direction, so it is named throughout
 // (LREG-1075 DQ1)
-const CODES = {
+const WORDING = {
   off: {
-    heading: 'LRS-2501', // LRS-2501 Start or continue off-movement report
-    notice: 'LRS-2502', // LRS-2502 If you start a new off-movement report...
-    startNewLabel: 'LRS-2503', // LRS-2503 Start new off-movement
-    continueLabel: 'LRS-2504' // LRS-2504 Continue draft off-movement
+    heading: 'cattle.move.title.startOff',
+    notice: 'cattle.move.hint.startOrContinueOff',
+    startNewLabel: 'Start new off-movement',
+    continueLabel: 'Continue draft off-movement'
   },
   on: {
-    heading: 'LRS-2505', // LRS-2505 Start or continue on-movement report
-    notice: 'LRS-2506', // LRS-2506 If you start a new on-movement report...
-    startNewLabel: 'LRS-2507', // LRS-2507 Start new on-movement
-    continueLabel: 'LRS-2508' // LRS-2508 Continue draft on-movement
-  }
-}
-
-const MESSAGE_CODES = {
-  off: {
-    startOrContinue: {
-      required: 'LRS-2511' // LRS-2511 Select if you want to start a new off-movement report...
-    }
-  },
-  on: {
-    startOrContinue: {
-      required: 'LRS-2512' // LRS-2512 Select if you want to start a new on-movement report...
-    }
+    heading: 'cattle.move.title.startOn',
+    notice: 'cattle.move.hint.startOrContinueOn',
+    startNewLabel: 'Start new on-movement',
+    continueLabel: 'Continue draft on-movement'
   }
 }
 
@@ -55,33 +43,37 @@ export function buildViewModel({
   errors = []
 }) {
   const { cph, direction } = request.params
-  const messages = errors.map(({ field, code }) => ({
-    field,
-    text: copy(messageCode(MESSAGE_CODES[direction], field, code))
-  }))
-  const errorList = messages.map(({ field, text }) => ({
-    text,
-    href: `#${field}`
-  }))
-  const fieldErrors = Object.fromEntries(
-    messages.map(({ field, text }) => [field, { text }])
+  const { errorList, fieldErrors } = errorMessages(
+    copy,
+    'cattle.move.error',
+    errors,
+    {
+      fields: {
+        startOrContinue:
+          direction === OFF_MOVEMENT
+            ? 'startOrContinueOff'
+            : 'startOrContinueOn'
+      }
+    }
   )
-  const codes = CODES[direction]
-  const heading = copy(codes.heading)
+  const wording = WORDING[direction]
+  const heading = copy(wording.heading)
   const dateStarted = format(
     toUkDate(new Date(draft.createdDate)),
     'd MMM yyyy'
   )
 
   return {
-    // LRS-2510 Error: {title}
-    pageTitle: errors.length ? copy('LRS-2510', { title: heading }) : heading,
+    pageTitle: errors.length
+      ? copy('cattle.move.title.errorPrefix', { title: heading })
+      : heading,
     heading,
-    notice: copy(codes.notice),
-    startNewLabel: copy(codes.startNewLabel),
-    continueLabel: copy(codes.continueLabel),
-    // LRS-2509 Date started: {date}
-    dateStartedHint: copy('LRS-2509', { date: dateStarted }),
+    notice: copy(wording.notice),
+    startNewLabel: wording.startNewLabel,
+    continueLabel: wording.continueLabel,
+    dateStartedHint: copy('cattle.move.hint.continueDraft', {
+      date: dateStarted
+    }),
     backLinkHref: holdingOverviewPath(cph),
     formAction: movePath(cph, direction),
     values: { startOrContinue },

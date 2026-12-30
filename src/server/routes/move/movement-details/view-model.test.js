@@ -257,6 +257,6 @@ describe('movement details view model', () => {
 
     // Assert
     expect(error).toBeInstanceOf(Error)
-    expect(error.message).toBe(`No message for ${field} ${code}`)
+    expect(error.message).toBe(`No copy for cattle.move.error.${field}.${code}`)
   })
 })

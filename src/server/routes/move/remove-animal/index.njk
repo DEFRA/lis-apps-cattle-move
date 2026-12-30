@@ -1,7 +1,3 @@
-{# LRS-2513 Back
-   LRS-2567 Ear tag number: {earTag}
-   LRS-2563 Yes
-   LRS-2564 No #}
 {% extends 'layouts/page.njk' %}
 
 {% from "govuk/components/back-link/macro.njk" import govukBackLink %}
@@ -9,7 +5,7 @@
 
 {% block beforeContent %}
   {{ govukBackLink({
-    text: copy('LRS-2513'),
+    text: "Back",
     href: backLinkHref
   }) }}
 {% endblock %}
@@ -19,17 +15,17 @@
     <div class="govuk-grid-column-two-thirds">
       <h1 class="govuk-heading-l">{{ heading }}</h1>
 
-      <p class="govuk-body">{{ copy('LRS-2567', { earTag: earTagNumber }) }}</p>
+      <p class="govuk-body">{{ copy('cattle.move.body.removeAnimal', { earTag: earTagNumber }) }}</p>
 
       {% call lisForm({ action: formAction }) %}
         <div class="govuk-button-group">
           {{ govukButton({
-            text: copy('LRS-2563'),
+            text: "Yes",
             preventDoubleClick: true
           }) }}
           {# A link styled as a button, announced as a link: no role and no
              script (LREG-1122 DQ4), so not govukButton's href option #}
-          <a class="govuk-button govuk-button--secondary" href="{{ noHref }}">{{ copy('LRS-2564') }}</a>
+          <a class="govuk-button govuk-button--secondary" href="{{ noHref }}">No</a>
         </div>
       {% endcall %}
     </div>

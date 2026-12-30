@@ -1,4 +1,4 @@
-import { messageCode } from '@defra/lis-infra-ui-services/copy'
+import { errorText } from '@defra/lis-infra-ui-services/copy'
 import { format } from 'date-fns'
 import { plainEarTag } from '@defra/lis-species-cattle'
 
@@ -28,34 +28,17 @@ import {
 /** @import { HoldingAnimal } from '#server/services/be4fe/data.js' */
 /** @import { FieldError, MovementDetails } from '#server/journeys/movement/movement-details.js' */
 
-const HEADING = copy('LRS-2516') // LRS-2516 Movement details
+const HEADING = copy('cattle.move.heading.movementDetails')
 
 // The browser title names the direction; the heading does not (LREG-1117 DQ2)
 const WORDING = {
   off: {
-    pageTitle: copy('LRS-2517'), // LRS-2517 Off-movement details
-    dateLabel: copy('LRS-2518') // LRS-2518 Off-movement date
+    pageTitle: copy('cattle.move.title.movementDetailsOff'),
+    dateLabel: copy('cattle.move.label.movementDateOff')
   },
   on: {
-    pageTitle: copy('LRS-2519'), // LRS-2519 On-movement details
-    dateLabel: copy('LRS-2520') // LRS-2520 On-movement date
-  }
-}
-
-const MESSAGE_CODES = {
-  movementDate: {
-    required: 'LRS-2521', // LRS-2521 Enter the movement date
-    invalid: 'LRS-2522', // LRS-2522 Movement date must be a real date, for example 27/3/2026
-    future: 'LRS-2523', // LRS-2523 Movement date must be today or in the past
-    tooEarly: 'LRS-2524' // LRS-2524 Movement date must be on or after 1 January 2025
-  },
-  earTagNumber: {
-    required: 'LRS-2525', // LRS-2525 Enter the ear tag number
-    tooLong: 'LRS-2526', // LRS-2526 Ear tag number must be 15 characters or fewer
-    duplicate: 'LRS-2527', // LRS-2527 This ear tag number has already been added to this movement
-    notOnHolding: 'LRS-2528', // LRS-2528 The animal ear tag number you have entered is not registered on your holding
-    alreadyOnHolding: 'LRS-2529', // LRS-2529 The animal ear tag number you have entered is already registered on your holding
-    notRegistered: 'LRS-2530' // LRS-2530 The animal ear tag number you have entered is not registered
+    pageTitle: copy('cattle.move.title.movementDetailsOn'),
+    dateLabel: copy('cattle.move.label.movementDateOn')
   }
 }
 
@@ -108,9 +91,9 @@ export function buildViewModel({
   const { pageTitle, dateLabel } = WORDING[direction]
   const queued = queuedEarTagsOf(request)
   const queuedSet = new Set(queued.map((earTag) => plainEarTag(earTag)))
-  const messages = errors.map(({ field: name, code }) => ({
-    name,
-    text: copy(messageCode(MESSAGE_CODES, name, code))
+  const messages = errors.map((error) => ({
+    name: error.field,
+    text: errorText(copy, 'cattle.move.error', error)
   }))
   const messageFor = (name) => {
     const message = messages.find((each) => each.name === name)
@@ -123,9 +106,8 @@ export function buildViewModel({
   })
 
   return {
-    // LRS-2510 Error: {title}
     pageTitle: errors.length
-      ? copy('LRS-2510', { title: pageTitle })
+      ? copy('cattle.move.title.errorPrefix', { title: pageTitle })
       : pageTitle,
     heading: HEADING,
     dateLabel,

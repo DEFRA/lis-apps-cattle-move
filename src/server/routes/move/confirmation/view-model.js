@@ -8,8 +8,7 @@ import { holdingOverviewPath } from '../paths.js'
  * @returns {object} the confirmation view model
  */
 export function buildViewModel({ request, animalCount }) {
-  // LRS-2571 {count, plural, one {{count} movement reported} other {{count} movements reported}}
-  const title = copy('LRS-2571', { count: animalCount })
+  const title = copy('cattle.move.title.confirmation', { count: animalCount })
 
   return {
     pageTitle: title,

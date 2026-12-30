@@ -147,11 +147,22 @@ describe('buildViewModel()', () => {
   })
 
   test.each([
-    ['an unknown direction', 'sideways', 'startOrContinue', 'required'],
-    ['an unknown field', 'off', 'addAnother', 'required'],
-    ['an unknown code', 'on', 'startOrContinue', 'unknown'],
-    ['an inherited property name', 'off', 'startOrContinue', 'toString']
-  ])('it throws for %s', (_description, direction, field, code) => {
+    ['an unknown field', 'off', 'nothing', 'required', 'nothing.required'],
+    [
+      'an unknown code',
+      'on',
+      'startOrContinue',
+      'unknown',
+      'startOrContinueOn.unknown'
+    ],
+    [
+      'an inherited property name',
+      'off',
+      'startOrContinue',
+      'toString',
+      'startOrContinueOff.toString'
+    ]
+  ])('it throws for %s', (_description, direction, field, code, key) => {
     // Arrange
     const errors = [{ field, code }]
     let error
@@ -165,6 +176,6 @@ describe('buildViewModel()', () => {
 
     // Assert
     expect(error).toBeInstanceOf(Error)
-    expect(error.message).toBe(`No message for ${field} ${code}`)
+    expect(error.message).toBe(`No copy for cattle.move.error.${key}`)
   })
 })

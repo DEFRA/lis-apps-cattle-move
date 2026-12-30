@@ -1,11 +1,3 @@
-{# LRS-2513 Back
-   LRS-2514 There is a problem
-   LRS-2531 There are no cattle currently registered on your holding.
-   LRS-2532 Select from the calendar or enter manually, for example 27/3/2026
-   LRS-2533 Ear tag number
-   LRS-2534 Enter the full animal ear tag number. For example, UK123456123456
-   LRS-2535 Enter all or part of the animal ear tag number, for example the last 3...
-   LRS-2515 Continue #}
 {% extends 'layouts/page.njk' %}
 
 {% from "govuk/components/back-link/macro.njk" import govukBackLink %}
@@ -14,7 +6,7 @@
 
 {% block beforeContent %}
   {{ govukBackLink({
-    text: copy('LRS-2513'),
+    text: "Back",
     href: backLinkHref
   }) }}
 {% endblock %}
@@ -24,7 +16,7 @@
     <div class="govuk-grid-column-two-thirds">
       {% if errorList.length %}
         {{ govukErrorSummary({
-          titleText: copy('LRS-2514'),
+          titleText: copy('cattle.move.heading.errorSummary'),
           errorList: errorList
         }) }}
       {% endif %}
@@ -33,7 +25,7 @@
 
       {% if showNoCattle %}
         {{ govukInsetText({
-          text: copy('LRS-2531')
+          text: copy('cattle.move.inset.noCattle')
         }) }}
       {% endif %}
 
@@ -47,7 +39,7 @@
             classes: "govuk-label--m"
           },
           hint: {
-            text: copy('LRS-2532')
+            text: copy('cattle.move.hint.movementDate')
           },
           errorMessage: fields.movementDate.errorMessage,
           maxDate: maxDate
@@ -59,10 +51,10 @@
             name: "earTagNumber",
             value: fields.earTagNumber.value,
             label: {
-              text: copy('LRS-2533'),
+              text: copy('cattle.move.label.earTagNumber'),
               classes: "govuk-label--m"
             },
-            hint: { text: copy('LRS-2534') },
+            hint: { text: copy('cattle.move.hint.earTagNumberFull') },
             errorMessage: fields.earTagNumber.errorMessage,
             classes: "govuk-input--width-20",
             spellcheck: false,
@@ -74,10 +66,10 @@
             name: "earTagNumber",
             value: fields.earTagNumber.value,
             label: {
-              text: copy('LRS-2533'),
+              text: copy('cattle.move.label.earTagNumber'),
               classes: "govuk-label--m"
             },
-            hint: { text: copy('LRS-2535') },
+            hint: { text: copy('cattle.move.hint.earTagNumberPartial') },
             errorMessage: fields.earTagNumber.errorMessage,
             classes: "govuk-input--width-20",
             containerClasses: "app-autocomplete--width-20",
@@ -90,7 +82,7 @@
         {% endif %}
 
         {{ govukButton({
-          text: copy('LRS-2515'),
+          text: "Continue",
           preventDoubleClick: true
         }) }}
       {% endcall %}
