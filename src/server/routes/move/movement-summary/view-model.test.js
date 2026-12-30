@@ -177,4 +177,71 @@ describe('movement summary view model', () => {
     expect(model.errorList).toEqual([])
     expect(model.fieldErrors).toEqual({})
   })
+
+  test.each([
+    [
+      'addAnother',
+      'required',
+      'Select yes to add more animals or no to continue'
+    ],
+    ['addAnother', 'noAnimals', 'Add at least one animal before continuing'],
+    [
+      'animals',
+      'notOnHolding',
+      'UK 200000 000003 is not registered on your holding'
+    ],
+    ['animals', 'notRegistered', 'UK 200000 000003 is not registered'],
+    [
+      'animals',
+      'alreadyOnHolding',
+      'UK 200000 000003 is already registered on your holding'
+    ]
+  ])('words %s %s', (field, code, expected) => {
+    // Arrange
+    const errors = [{ field, code, earTagNumber: 'UK200000000003' }]
+
+    // Act
+    const model = build({ errors })
+
+    // Assert
+    expect(model.errorList.map(({ text }) => text)).toEqual([expected])
+  })
+
+  test('names the animal by its ear tag spaced, however it was saved', () => {
+    // Arrange
+    const errors = [
+      {
+        field: 'animals',
+        code: 'notRegistered',
+        earTagNumber: 'uk 400000000001'
+      }
+    ]
+
+    // Act
+    const model = build({ errors })
+
+    // Assert
+    expect(model.errorList[0].text).toBe('UK 400000 000001 is not registered')
+  })
+
+  test.each([
+    ['addAnother', 'tooMany'],
+    ['animals', 'required'],
+    ['nothing', 'required']
+  ])('throws for %s %s, which has no message', (field, code) => {
+    // Arrange
+    const errors = [{ field, code }]
+    let error
+
+    // Act
+    try {
+      build({ errors })
+    } catch (e) {
+      error = e
+    }
+
+    // Assert
+    expect(error).toBeInstanceOf(Error)
+    expect(error.message).toBe(`No message for ${field} ${code}`)
+  })
 })

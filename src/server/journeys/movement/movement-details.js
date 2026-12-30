@@ -127,7 +127,7 @@ function checkMovedAnimal(earTagNumber, helpers) {
 
 /**
  * One animal of a movement. Each rule's message is the code of its error,
- * which the page words in its messages.js.
+ * which the page words in its view model.
  */
 const movementDetailsSchema = Joi.object({
   [MOVEMENT_DATE]: pastDate(EARLIEST_MOVEMENT_DATE),

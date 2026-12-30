@@ -1,6 +1,7 @@
+import { copy } from '#server/copy/index.js'
 import { SUBMIT_PAGE, SUMMARY_PAGE, reportPagePath } from '../paths.js'
 
-const PAGE_TITLE = 'Now submit your movement report'
+const PAGE_TITLE = copy('LRS-2568') // LRS-2568 Now submit your movement report
 
 /**
  * @param {object} options

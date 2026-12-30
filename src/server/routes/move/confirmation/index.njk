@@ -1,3 +1,8 @@
+{# LRS-2572 We have received your movement report. You will also receive a...
+   LRS-2573 What happens next
+   LRS-2574 Records for all animals reported in the movement will be updated in the...
+   LRS-2575 You will receive an email once your report has been reviewed if it is...
+   LRS-2576 Return to the homepage #}
 {% extends 'layouts/page.njk' %}
 
 {% block content %}
@@ -7,16 +12,16 @@
         titleText: heading
       }) }}
 
-      <p class="govuk-body">We have received your movement report. You will also receive a confirmation email.</p>
+      <p class="govuk-body">{{ copy('LRS-2572') }}</p>
 
-      <h2 class="govuk-heading-m">What happens next</h2>
+      <h2 class="govuk-heading-m">{{ copy('LRS-2573') }}</h2>
 
-      <p class="govuk-body">Records for all animals reported in the movement will be updated in the next 48 hours.</p>
+      <p class="govuk-body">{{ copy('LRS-2574') }}</p>
 
-      <p class="govuk-body">You will receive an email once your report has been reviewed if it is successful or we require further information.</p>
+      <p class="govuk-body">{{ copy('LRS-2575') }}</p>
 
       {{ govukButton({
-        text: "Return to the homepage",
+        text: copy('LRS-2576'),
         href: homeHref
       }) }}
     </div>

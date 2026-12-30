@@ -2,6 +2,7 @@ import Boom from '@hapi/boom'
 import Joi from 'joi'
 import { withErrorContext } from '@defra/lis-infra-ui-services/errors'
 
+import { copy } from '#server/copy/index.js'
 import { DIRECTIONS } from '#server/journeys/movement/direction.js'
 import {
   ANIMAL_ROUTE,
@@ -256,7 +257,8 @@ export const move = {
      */
     register(server) {
       // A failure on any of them names what is unavailable
-      server.route(withErrorContext('Cattle movements', routes))
+      // LRS-2500 Cattle movements
+      server.route(withErrorContext(copy('LRS-2500'), routes))
     }
   }
 }

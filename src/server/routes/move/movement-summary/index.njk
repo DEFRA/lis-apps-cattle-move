@@ -1,3 +1,18 @@
+{# LRS-2513 Back
+   LRS-2514 There is a problem
+   LRS-2556 Actions
+   LRS-2533 Ear tag number
+   LRS-2544 Sex
+   LRS-2545 Breed
+   LRS-2557 Movement date
+   LRS-2558 Status
+   LRS-2559 Ready to send
+   LRS-2560 Remove<span class="govuk-visually-hidden"> {earTag}</span>
+   LRS-2561 No animals have been added.
+   LRS-2562 Add more animals
+   LRS-2563 Yes
+   LRS-2564 No
+   LRS-2515 Continue #}
 {% extends 'layouts/page.njk' %}
 
 {% from "govuk/components/back-link/macro.njk" import govukBackLink %}
@@ -8,7 +23,7 @@
 
 {% block beforeContent %}
   {{ govukBackLink({
-    text: "Back",
+    text: copy('LRS-2513'),
     href: backLinkHref
   }) }}
 {% endblock %}
@@ -18,7 +33,7 @@
     <div class="govuk-grid-column-two-thirds">
       {% if errorList.length %}
         {{ govukErrorSummary({
-          titleText: "There is a problem",
+          titleText: copy('LRS-2514'),
           errorList: errorList
         }) }}
       {% endif %}
@@ -30,21 +45,21 @@
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-full">
       {% if animals.length %}
-        {% set actionsHead = { html: '<span class="govuk-visually-hidden">Actions</span>' } %}
+        {% set actionsHead = { html: '<span class="govuk-visually-hidden">' + copy('LRS-2556') + '</span>' } %}
         {% if showHerdColumns %}
           {% set head = [
-            { text: "Ear tag number" },
-            { text: "Sex" },
-            { text: "Breed" },
-            { text: "Movement date" },
-            { text: "Status" },
+            { text: copy('LRS-2533') },
+            { text: copy('LRS-2544') },
+            { text: copy('LRS-2545') },
+            { text: copy('LRS-2557') },
+            { text: copy('LRS-2558') },
             actionsHead
           ] %}
         {% else %}
           {% set head = [
-            { text: "Ear tag number" },
-            { text: "Movement date" },
-            { text: "Status" },
+            { text: copy('LRS-2533') },
+            { text: copy('LRS-2557') },
+            { text: copy('LRS-2558') },
             actionsHead
           ] %}
         {% endif %}
@@ -56,10 +71,10 @@
           {% endset %}
           {# A fixed label, nothing stored (LREG-1117 RQ9) #}
           {% set statusHtml %}
-            {{ govukTag({ text: "Ready to send", classes: "govuk-tag--green" }) }}
+            {{ govukTag({ text: copy('LRS-2559'), classes: "govuk-tag--green" }) }}
           {% endset %}
           {% set removeHtml %}
-            <a class="govuk-link" href="{{ animal.removeHref }}">Remove<span class="govuk-visually-hidden"> {{ animal.earTagNumber }}</span></a>
+            <a class="govuk-link" href="{{ animal.removeHref }}">{{ copy('LRS-2560', { earTag: animal.earTagNumber }) }}</a>
           {% endset %}
           {% if showHerdColumns %}
             {% set row = [
@@ -91,7 +106,7 @@
           }) }}
         {% endcall %}
       {% else %}
-        <p class="govuk-body">No animals have been added.</p>
+        <p class="govuk-body">{{ copy('LRS-2561') }}</p>
       {% endif %}
     </div>
   </div>
@@ -105,19 +120,19 @@
           name: "addAnother",
           fieldset: {
             legend: {
-              text: "Add more animals",
+              text: copy('LRS-2562'),
               classes: "govuk-fieldset__legend--m"
             }
           },
           errorMessage: fieldErrors.addAnother,
           items: [
-            { value: "yes", text: "Yes", checked: values.addAnother == "yes" },
-            { value: "no", text: "No", checked: values.addAnother == "no" }
+            { value: "yes", text: copy('LRS-2563'), checked: values.addAnother == "yes" },
+            { value: "no", text: copy('LRS-2564'), checked: values.addAnother == "no" }
           ]
         }) }}
 
         {{ govukButton({
-          text: "Continue",
+          text: copy('LRS-2515'),
           preventDoubleClick: true
         }) }}
       {% endcall %}

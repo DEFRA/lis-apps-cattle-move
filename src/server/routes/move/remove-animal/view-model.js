@@ -1,6 +1,7 @@
 import { plainEarTag } from '@defra/lis-species-cattle'
 import { formatEarTag } from '@defra/lis-infra-ui-services/nunjucks/filters'
 
+import { copy } from '#server/copy/index.js'
 import {
   animalPagePath,
   REMOVE_PAGE,
@@ -12,7 +13,8 @@ import {
 
 // The same for both directions; the ear tag goes in a paragraph under it
 // and in the title (LREG-1117 DQ2)
-const HEADING = 'Are you sure you want to remove this animal from the movement?'
+// LRS-2565 Are you sure you want to remove this animal from the movement?
+const HEADING = copy('LRS-2565')
 
 /**
  * @param {object} options
@@ -25,7 +27,8 @@ export function buildViewModel({ request }) {
   const summaryPath = reportPagePath(params, SUMMARY_PAGE)
 
   return {
-    pageTitle: `Remove ${earTagNumber} from the movement`,
+    // LRS-2566 Remove {earTag} from the movement
+    pageTitle: copy('LRS-2566', { earTag: earTagNumber }),
     heading: HEADING,
     earTagNumber,
     // Back and No are fixed links to that direction's summary (RQ17, DQ4)

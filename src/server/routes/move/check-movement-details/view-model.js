@@ -2,6 +2,7 @@ import { format, parseISO } from 'date-fns'
 import { plainEarTag } from '@defra/lis-species-cattle'
 import { formatEarTag } from '@defra/lis-infra-ui-services/nunjucks/filters'
 
+import { copy } from '#server/copy/index.js'
 import { OFF_MOVEMENT } from '#server/journeys/movement/direction.js'
 import {
   EAR_TAG_NUMBER,
@@ -21,15 +22,20 @@ import {
 /** @import { HeldAnimal } from '#server/services/be4fe/animal.js' */
 /** @import { HoldingAnimal } from '#server/services/be4fe/data.js' */
 
-const HEADING = 'Check details'
+const HEADING = copy('LRS-2536') // LRS-2536 Check details
 
 // The browser title names the direction; the heading does not (LREG-1117 DQ2)
 const WORDING = {
   off: {
-    pageTitle: 'Check off-movement details',
-    dateKey: 'Off-movement date'
+    pageTitle: copy('LRS-2537'), // LRS-2537 Check off-movement details
+    dateKey: copy('LRS-2518'), // LRS-2518 Off-movement date
+    dateChange: copy('LRS-2539') // LRS-2539 off-movement date
   },
-  on: { pageTitle: 'Check on-movement details', dateKey: 'On-movement date' }
+  on: {
+    pageTitle: copy('LRS-2538'), // LRS-2538 Check on-movement details
+    dateKey: copy('LRS-2520'), // LRS-2520 On-movement date
+    dateChange: copy('LRS-2540') // LRS-2540 on-movement date
+  }
 }
 
 /**
@@ -45,7 +51,8 @@ function row(key, text, change) {
     key: { text: key },
     value: { text },
     ...(change && {
-      actions: { items: [{ text: 'Change', ...change }] }
+      // LRS-2541 Change
+      actions: { items: [{ text: copy('LRS-2541'), ...change }] }
     })
   }
 }
@@ -61,14 +68,17 @@ function herdRecordRows(herdRecord) {
   }
 
   return [
+    // LRS-2543 Date of birth
     row(
-      'Date of birth',
+      copy('LRS-2543'),
       herdRecord.dateOfBirth
         ? format(parseISO(herdRecord.dateOfBirth), LONG_DATE)
         : ''
     ),
-    row('Sex', herdRecord.sex ?? ''),
-    row('Breed', herdRecord.breed ?? '')
+    // LRS-2544 Sex
+    row(copy('LRS-2544'), herdRecord.sex ?? ''),
+    // LRS-2545 Breed
+    row(copy('LRS-2545'), herdRecord.breed ?? '')
   ]
 }
 
@@ -95,7 +105,7 @@ function backLinkPath(request) {
  */
 export function buildViewModel({ request, animal, holdingCattle }) {
   const { direction } = request.params
-  const { pageTitle, dateKey } = WORDING[direction]
+  const { pageTitle, dateKey, dateChange } = WORDING[direction]
   const earTag = plainEarTag(animal.earTagNumber)
   // An on movement shows no herd record (LREG-1117 RQ8)
   const herdRecord =
@@ -111,11 +121,13 @@ export function buildViewModel({ request, animal, holdingCattle }) {
     rows: [
       row(dateKey, longMovementDate(animal.movementDate), {
         href: changePath(request, MOVEMENT_DATE),
-        visuallyHiddenText: dateKey.toLowerCase()
+        visuallyHiddenText: dateChange
       }),
-      row('Ear tag number', formatEarTag(earTag), {
+      // LRS-2533 Ear tag number
+      // LRS-2542 ear tag number
+      row(copy('LRS-2533'), formatEarTag(earTag), {
         href: changePath(request, EAR_TAG_NUMBER),
-        visuallyHiddenText: 'ear tag number'
+        visuallyHiddenText: copy('LRS-2542')
       }),
       ...herdRecordRows(herdRecord)
     ]

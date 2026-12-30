@@ -1,6 +1,8 @@
 import { plainEarTag } from '@defra/lis-species-cattle'
+import { messageCode } from '@defra/lis-infra-ui-services/copy'
 import { formatEarTag } from '@defra/lis-infra-ui-services/nunjucks/filters'
 
+import { copy } from '#server/copy/index.js'
 import { OFF_MOVEMENT } from '#server/journeys/movement/direction.js'
 import { longMovementDate } from '../long-date.js'
 import {
@@ -11,7 +13,6 @@ import {
   reportPagePath,
   SUMMARY_PAGE
 } from '../paths.js'
-import { getMessage } from './messages.js'
 
 /** @import { Request } from '@hapi/hapi' */
 /** @import { HeldAnimal } from '#server/services/be4fe/animal.js' */
@@ -28,16 +29,38 @@ import { getMessage } from './messages.js'
 // The title equals the heading (LREG-1117 DQ2)
 const WORDING = {
   off: {
-    heading: 'Off-movement summary',
-    caption: 'Animals moving off your holding'
+    heading: copy('LRS-2546'), // LRS-2546 Off-movement summary
+    caption: copy('LRS-2547') // LRS-2547 Animals moving off your holding
   },
   on: {
-    heading: 'On-movement summary',
-    caption: 'Animals moving onto your holding'
+    heading: copy('LRS-2548'), // LRS-2548 On-movement summary
+    caption: copy('LRS-2549') // LRS-2549 Animals moving onto your holding
   }
 }
 
-const NOT_SUPPLIED = 'Not supplied'
+const NOT_SUPPLIED = copy('LRS-2550') // LRS-2550 Not supplied
+
+const MESSAGE_CODES = {
+  addAnother: {
+    required: 'LRS-2551', // LRS-2551 Select yes to add more animals or no to continue
+    noAnimals: 'LRS-2552' // LRS-2552 Add at least one animal before continuing
+  },
+  animals: {
+    notOnHolding: 'LRS-2553', // LRS-2553 {earTag} is not registered on your holding
+    notRegistered: 'LRS-2554', // LRS-2554 {earTag} is not registered
+    alreadyOnHolding: 'LRS-2555' // LRS-2555 {earTag} is already registered on your holding
+  }
+}
+
+/**
+ * @param {SummaryError} error
+ * @returns {string} its message, naming the animal an animals error is about
+ */
+function messageOf({ field, code, earTagNumber = '' }) {
+  return copy(messageCode(MESSAGE_CODES, field, code), {
+    earTag: formatEarTag(plainEarTag(earTagNumber))
+  })
+}
 
 /**
  * @param {SummaryError} error
@@ -72,7 +95,8 @@ export function buildViewModel({
   const radioErrors = errors.filter(({ field }) => field === 'addAnother')
 
   return {
-    pageTitle: errors.length ? `Error: ${heading}` : heading,
+    // LRS-2510 Error: {title}
+    pageTitle: errors.length ? copy('LRS-2510', { title: heading }) : heading,
     heading,
     caption,
     // An on movement shows no herd record (LREG-1117 RQ8)
@@ -94,11 +118,11 @@ export function buildViewModel({
     }),
     values: { addAnother },
     errorList: errors.map((error) => ({
-      text: getMessage(error),
+      text: messageOf(error),
       href: hrefOf(error)
     })),
     fieldErrors: radioErrors.length
-      ? { addAnother: { text: getMessage(radioErrors[0]) } }
+      ? { addAnother: { text: messageOf(radioErrors[0]) } }
       : {}
   }
 }
