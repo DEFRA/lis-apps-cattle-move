@@ -1,8 +1,10 @@
+import { errorMessages } from '@defra/lis-infra-ui-services/copy'
 import { format } from 'date-fns'
 
+import { copy } from '#server/copy/index.js'
 import { toUkDate } from '#server/common/helpers/calendar-date.js'
+import { OFF_MOVEMENT } from '#server/journeys/movement/direction.js'
 import { holdingOverviewPath, movePath } from '../paths.js'
-import { getMessage } from './messages.js'
 
 /** @import { Request } from '@hapi/hapi' */
 
@@ -13,16 +15,14 @@ export const CONTINUE_DRAFT = 'continue'
 // (LREG-1075 DQ1)
 const WORDING = {
   off: {
-    heading: 'Start or continue off-movement report',
-    notice:
-      'If you start a new off-movement report, your previous draft will be deleted.',
+    heading: 'cattle.move.title.startOff',
+    notice: 'cattle.move.hint.startOrContinueOff',
     startNewLabel: 'Start new off-movement',
     continueLabel: 'Continue draft off-movement'
   },
   on: {
-    heading: 'Start or continue on-movement report',
-    notice:
-      'If you start a new on-movement report, your previous draft will be deleted.',
+    heading: 'cattle.move.title.startOn',
+    notice: 'cattle.move.hint.startOrContinueOn',
     startNewLabel: 'Start new on-movement',
     continueLabel: 'Continue draft on-movement'
   }
@@ -43,26 +43,37 @@ export function buildViewModel({
   errors = []
 }) {
   const { cph, direction } = request.params
-  const { heading, notice, startNewLabel, continueLabel } = WORDING[direction]
-  const errorList = errors.map((error) => ({
-    text: getMessage(error, direction),
-    href: `#${error.field}`
-  }))
-  const fieldErrors = Object.fromEntries(
-    errors.map((error) => [error.field, { text: getMessage(error, direction) }])
+  const { errorList, fieldErrors } = errorMessages(
+    copy,
+    'cattle.move.error',
+    errors,
+    {
+      fields: {
+        startOrContinue:
+          direction === OFF_MOVEMENT
+            ? 'startOrContinueOff'
+            : 'startOrContinueOn'
+      }
+    }
   )
+  const wording = WORDING[direction]
+  const heading = copy(wording.heading)
   const dateStarted = format(
     toUkDate(new Date(draft.createdDate)),
     'd MMM yyyy'
   )
 
   return {
-    pageTitle: errors.length ? `Error: ${heading}` : heading,
+    pageTitle: errors.length
+      ? copy('cattle.move.title.errorPrefix', { title: heading })
+      : heading,
     heading,
-    notice,
-    startNewLabel,
-    continueLabel,
-    dateStartedHint: `Date started: ${dateStarted}`,
+    notice: copy(wording.notice),
+    startNewLabel: wording.startNewLabel,
+    continueLabel: wording.continueLabel,
+    dateStartedHint: copy('cattle.move.hint.continueDraft', {
+      date: dateStarted
+    }),
     backLinkHref: holdingOverviewPath(cph),
     formAction: movePath(cph, direction),
     values: { startOrContinue },

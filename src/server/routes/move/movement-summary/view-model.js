@@ -1,6 +1,8 @@
 import { plainEarTag } from '@defra/lis-species-cattle'
+import { errorText } from '@defra/lis-infra-ui-services/copy'
 import { formatEarTag } from '@defra/lis-infra-ui-services/nunjucks/filters'
 
+import { copy } from '#server/copy/index.js'
 import { OFF_MOVEMENT } from '#server/journeys/movement/direction.js'
 import { longMovementDate } from '../long-date.js'
 import {
@@ -11,7 +13,6 @@ import {
   reportPagePath,
   SUMMARY_PAGE
 } from '../paths.js'
-import { getMessage } from './messages.js'
 
 /** @import { Request } from '@hapi/hapi' */
 /** @import { HeldAnimal } from '#server/services/be4fe/animal.js' */
@@ -28,16 +29,26 @@ import { getMessage } from './messages.js'
 // The title equals the heading (LREG-1117 DQ2)
 const WORDING = {
   off: {
-    heading: 'Off-movement summary',
+    heading: copy('cattle.move.title.movementSummaryOff'),
     caption: 'Animals moving off your holding'
   },
   on: {
-    heading: 'On-movement summary',
+    heading: copy('cattle.move.title.movementSummaryOn'),
     caption: 'Animals moving onto your holding'
   }
 }
 
 const NOT_SUPPLIED = 'Not supplied'
+
+/**
+ * @param {SummaryError} error
+ * @returns {string} its message, naming the animal an animals error is about
+ */
+function messageOf(error) {
+  return errorText(copy, 'cattle.move.error', error, {
+    values: { earTag: formatEarTag(plainEarTag(error.earTagNumber ?? '')) }
+  })
+}
 
 /**
  * @param {SummaryError} error
@@ -72,7 +83,9 @@ export function buildViewModel({
   const radioErrors = errors.filter(({ field }) => field === 'addAnother')
 
   return {
-    pageTitle: errors.length ? `Error: ${heading}` : heading,
+    pageTitle: errors.length
+      ? copy('cattle.move.title.errorPrefix', { title: heading })
+      : heading,
     heading,
     caption,
     // An on movement shows no herd record (LREG-1117 RQ8)
@@ -94,11 +107,11 @@ export function buildViewModel({
     }),
     values: { addAnother },
     errorList: errors.map((error) => ({
-      text: getMessage(error),
+      text: messageOf(error),
       href: hrefOf(error)
     })),
     fieldErrors: radioErrors.length
-      ? { addAnother: { text: getMessage(radioErrors[0]) } }
+      ? { addAnother: { text: messageOf(radioErrors[0]) } }
       : {}
   }
 }

@@ -116,4 +116,66 @@ describe('buildViewModel()', () => {
     expect(result.errorList).toEqual([{ text, href: '#startOrContinue' }])
     expect(result.fieldErrors).toEqual({ startOrContinue: { text } })
   })
+
+  test.each([
+    [
+      'off',
+      'startOrContinue',
+      'required',
+      'Select if you want to start a new off-movement report or continue your draft off-movement report'
+    ],
+    [
+      'on',
+      'startOrContinue',
+      'required',
+      'Select if you want to start a new on-movement report or continue your draft on-movement report'
+    ]
+  ])('it words the %s-movement %s %s', (direction, field, code, expected) => {
+    // Arrange
+    const errors = [{ field, code }]
+
+    // Act
+    const result = buildViewModel({
+      request: requestFor(direction),
+      draft,
+      errors
+    })
+
+    // Assert
+    expect(result.errorList.map(({ text }) => text)).toEqual([expected])
+    expect(result.fieldErrors).toEqual({ [field]: { text: expected } })
+  })
+
+  test.each([
+    ['an unknown field', 'off', 'nothing', 'required', 'nothing.required'],
+    [
+      'an unknown code',
+      'on',
+      'startOrContinue',
+      'unknown',
+      'startOrContinueOn.unknown'
+    ],
+    [
+      'an inherited property name',
+      'off',
+      'startOrContinue',
+      'toString',
+      'startOrContinueOff.toString'
+    ]
+  ])('it throws for %s', (_description, direction, field, code, key) => {
+    // Arrange
+    const errors = [{ field, code }]
+    let error
+
+    // Act
+    try {
+      buildViewModel({ request: requestFor(direction), draft, errors })
+    } catch (e) {
+      error = e
+    }
+
+    // Assert
+    expect(error).toBeInstanceOf(Error)
+    expect(error.message).toBe(`No copy for cattle.move.error.${key}`)
+  })
 })

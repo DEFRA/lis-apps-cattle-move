@@ -16,7 +16,7 @@
     <div class="govuk-grid-column-two-thirds">
       {% if errorList.length %}
         {{ govukErrorSummary({
-          titleText: "There is a problem",
+          titleText: copy('cattle.move.heading.errorSummary'),
           errorList: errorList
         }) }}
       {% endif %}
@@ -25,7 +25,7 @@
 
       {% if showNoCattle %}
         {{ govukInsetText({
-          text: "There are no cattle currently registered on your holding."
+          text: copy('cattle.move.inset.noCattle')
         }) }}
       {% endif %}
 
@@ -39,7 +39,7 @@
             classes: "govuk-label--m"
           },
           hint: {
-            text: "Select from the calendar or enter manually, for example 27/3/2026"
+            text: copy('cattle.move.hint.movementDate')
           },
           errorMessage: fields.movementDate.errorMessage,
           maxDate: maxDate
@@ -51,10 +51,10 @@
             name: "earTagNumber",
             value: fields.earTagNumber.value,
             label: {
-              text: "Ear tag number",
+              text: copy('cattle.move.label.earTagNumber'),
               classes: "govuk-label--m"
             },
-            hint: { text: "Enter the full animal ear tag number. For example, UK123456123456" },
+            hint: { text: copy('cattle.move.hint.earTagNumberFull') },
             errorMessage: fields.earTagNumber.errorMessage,
             classes: "govuk-input--width-20",
             spellcheck: false,
@@ -66,10 +66,10 @@
             name: "earTagNumber",
             value: fields.earTagNumber.value,
             label: {
-              text: "Ear tag number",
+              text: copy('cattle.move.label.earTagNumber'),
               classes: "govuk-label--m"
             },
-            hint: { text: "Enter all or part of the animal ear tag number, for example the last 3 digits or your herd mark" },
+            hint: { text: copy('cattle.move.hint.earTagNumberPartial') },
             errorMessage: fields.earTagNumber.errorMessage,
             classes: "govuk-input--width-20",
             containerClasses: "app-autocomplete--width-20",

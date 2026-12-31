@@ -1,6 +1,8 @@
+import { errorText } from '@defra/lis-infra-ui-services/copy'
 import { format } from 'date-fns'
 import { plainEarTag } from '@defra/lis-species-cattle'
 
+import { copy } from '#server/copy/index.js'
 import { DATE_FORMAT, toUkDate } from '#server/common/helpers/calendar-date.js'
 import {
   EAR_TAG_NUMBER,
@@ -21,18 +23,23 @@ import {
   reportPagePath,
   SUMMARY_PAGE
 } from '../paths.js'
-import { getMessage } from './messages.js'
 
 /** @import { Request } from '@hapi/hapi' */
 /** @import { HoldingAnimal } from '#server/services/be4fe/data.js' */
 /** @import { FieldError, MovementDetails } from '#server/journeys/movement/movement-details.js' */
 
-const HEADING = 'Movement details'
+const HEADING = copy('cattle.move.heading.movementDetails')
 
 // The browser title names the direction; the heading does not (LREG-1117 DQ2)
 const WORDING = {
-  off: { pageTitle: 'Off-movement details', dateLabel: 'Off-movement date' },
-  on: { pageTitle: 'On-movement details', dateLabel: 'On-movement date' }
+  off: {
+    pageTitle: copy('cattle.move.title.movementDetailsOff'),
+    dateLabel: copy('cattle.move.label.movementDateOff')
+  },
+  on: {
+    pageTitle: copy('cattle.move.title.movementDetailsOn'),
+    dateLabel: copy('cattle.move.label.movementDateOn')
+  }
 }
 
 /**
@@ -84,10 +91,14 @@ export function buildViewModel({
   const { pageTitle, dateLabel } = WORDING[direction]
   const queued = queuedEarTagsOf(request)
   const queuedSet = new Set(queued.map((earTag) => plainEarTag(earTag)))
+  const messages = errors.map((error) => ({
+    name: error.field,
+    text: errorText(copy, 'cattle.move.error', error)
+  }))
   const messageFor = (name) => {
-    const error = errors.find((each) => each.field === name)
+    const message = messages.find((each) => each.name === name)
 
-    return error && { text: getMessage(error.field, error.code) }
+    return message && { text: message.text }
   }
   const field = (name) => ({
     value: echoed(values[name]),
@@ -95,7 +106,9 @@ export function buildViewModel({
   })
 
   return {
-    pageTitle: errors.length ? `Error: ${pageTitle}` : pageTitle,
+    pageTitle: errors.length
+      ? copy('cattle.move.title.errorPrefix', { title: pageTitle })
+      : pageTitle,
     heading: HEADING,
     dateLabel,
     backLinkHref: backLinkPath(request, queued),
@@ -103,9 +116,9 @@ export function buildViewModel({
     isOnMovement: !isOffMovement,
     showNoCattle: isOffMovement && holdingCattle.length === 0,
     maxDate: format(toUkDate(new Date()), DATE_FORMAT),
-    errorList: errors.map((error) => ({
-      text: getMessage(error.field, error.code),
-      href: `#${error.field}`
+    errorList: messages.map(({ name, text }) => ({
+      text,
+      href: `#${name}`
     })),
     fields: {
       [MOVEMENT_DATE]: field(MOVEMENT_DATE),

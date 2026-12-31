@@ -1,14 +1,5 @@
+import { copy } from '#server/copy/index.js'
 import { holdingOverviewPath } from '../paths.js'
-
-/**
- * @param {number} animalCount
- * @returns {string} what was reported, a single movement worded as one
- */
-function reported(animalCount) {
-  return animalCount === 1
-    ? '1 movement reported'
-    : `${animalCount} movements reported`
-}
 
 /**
  * @param {object} options
@@ -17,7 +8,7 @@ function reported(animalCount) {
  * @returns {object} the confirmation view model
  */
 export function buildViewModel({ request, animalCount }) {
-  const title = reported(animalCount)
+  const title = copy('cattle.move.title.confirmation', { count: animalCount })
 
   return {
     pageTitle: title,

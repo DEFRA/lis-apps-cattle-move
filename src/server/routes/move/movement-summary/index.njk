@@ -18,7 +18,7 @@
     <div class="govuk-grid-column-two-thirds">
       {% if errorList.length %}
         {{ govukErrorSummary({
-          titleText: "There is a problem",
+          titleText: copy('cattle.move.heading.errorSummary'),
           errorList: errorList
         }) }}
       {% endif %}
@@ -91,7 +91,7 @@
           }) }}
         {% endcall %}
       {% else %}
-        <p class="govuk-body">No animals have been added.</p>
+        <p class="govuk-body">{{ copy('cattle.move.body.noAnimals') }}</p>
       {% endif %}
     </div>
   </div>
@@ -105,7 +105,7 @@
           name: "addAnother",
           fieldset: {
             legend: {
-              text: "Add more animals",
+              text: copy('cattle.move.label.addAnother'),
               classes: "govuk-fieldset__legend--m"
             }
           },

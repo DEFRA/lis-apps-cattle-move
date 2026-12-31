@@ -2,6 +2,7 @@ import { format, parseISO } from 'date-fns'
 import { plainEarTag } from '@defra/lis-species-cattle'
 import { formatEarTag } from '@defra/lis-infra-ui-services/nunjucks/filters'
 
+import { copy } from '#server/copy/index.js'
 import { OFF_MOVEMENT } from '#server/journeys/movement/direction.js'
 import {
   EAR_TAG_NUMBER,
@@ -21,15 +22,18 @@ import {
 /** @import { HeldAnimal } from '#server/services/be4fe/animal.js' */
 /** @import { HoldingAnimal } from '#server/services/be4fe/data.js' */
 
-const HEADING = 'Check details'
+const HEADING = copy('cattle.move.heading.checkMovementDetails')
 
 // The browser title names the direction; the heading does not (LREG-1117 DQ2)
 const WORDING = {
   off: {
-    pageTitle: 'Check off-movement details',
+    pageTitle: copy('cattle.move.title.checkMovementDetailsOff'),
     dateKey: 'Off-movement date'
   },
-  on: { pageTitle: 'Check on-movement details', dateKey: 'On-movement date' }
+  on: {
+    pageTitle: copy('cattle.move.title.checkMovementDetailsOn'),
+    dateKey: 'On-movement date'
+  }
 }
 
 /**
